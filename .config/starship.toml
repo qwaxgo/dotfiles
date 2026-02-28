@@ -1,0 +1,64 @@
+# ~/.config/starship.toml
+
+# コマンド全体のタイムアウト（ミリ秒）。これを超えるとプロンプト生成を打ち切る
+command_timeout = 500
+
+# ディレクトリのスキャン（package.jsonの探索など）にかける最大時間
+scan_timeout = 10
+
+# ~/.config/starship.toml
+
+# カラーパレットの定義
+palette = "catppuccin_mocha"
+
+[palettes.catppuccin_mocha]
+rosewater = "#f5e0dc"
+flamingo = "#f2cdcd"
+pink = "#f5c2e7"
+mauve = "#cba6f7"
+red = "#f38ba8"
+maroon = "#eba0ac"
+peach = "#fab387"
+yellow = "#f9e2af"
+green = "#a6e3a1"
+teal = "#94e2d5"
+sky = "#89dceb"
+sapphire = "#74c7ec"
+blue = "#89b4fa"
+lavender = "#b4befe"
+text = "#cdd6f4"
+subtext1 = "#bac2de"
+base = "#1e1e2e"
+mantle = "#181825"
+crust = "#11111b"
+
+# 各モジュールへの適用例
+[directory]
+style = "bold lavender"
+format = "[$path]($style)[$read_only]($read_only_style) "
+
+[git_branch]
+symbol = " "
+style = "bold mauve"
+
+[character]
+success_symbol = "[➜](bold green)"
+error_symbol = "[➜](bold red)"
+
+[custom.weather]
+# catコマンドは非常に高速なため、ラグは発生しない
+command = "cat /tmp/weather_cache"
+when = "test -f /tmp/weather_cache"
+format = "[$symbol $output]($style) "
+style = "bold yellow"
+symbol = "⛅"
+# シェルの起動オーバーヘッドを避けるため、プロファイル読み込みなしで実行
+shell = ["bash", "--noprofile", "--norc"]
+
+[custom.winget]
+command = "Get-Content $env:TEMP\\winget_updates -ErrorAction SilentlyContinue"
+when = "Test-Path $env:TEMP\\winget_updates"
+symbol = "📦 "
+format = "[$symbol$output]($style) "
+style = "bold blue"
+shell = ["powershell", "-NoProfile"]
