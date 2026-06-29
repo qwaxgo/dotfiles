@@ -36,6 +36,10 @@ eval "$(starship init zsh)"
 # 5. Zoxide (cd代替) の初期化
 eval "$(zoxide init zsh)"
 
-# # 6. エイリアス定義（ls の代わりに eza を使用など）
-# alias ls='eza --icons'
-# alias ll='eza -l --icons --git'
+# 6. エイリアス定義（ls の代わりに eza を使用など）
+alias ls='eza --icons'
+alias ll='eza -l --icons --git'
+
+#7 sshエージェント
+source ~/.keychain/$HOST-sh
+export PATH="$HOME/.local/bin:$PATH"
