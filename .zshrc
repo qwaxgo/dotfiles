@@ -43,3 +43,5 @@ alias ll='eza -l --icons --git'
 #7 sshエージェント
 source ~/.keychain/$HOST-sh
 export PATH="$HOME/.local/bin:$PATH"
+
+export BROWSER='/mnt/c/Windows/System32/rundll32.exe url.dll,FileProtocolHandler'
