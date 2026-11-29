@@ -1,0 +1,12 @@
+# SSH agent, first match wins (host only: the dev containers get the host's agent from VS Code)
+#   1. WSL + wsl2-ssh-agent: the keys in the Windows ssh-agent (socket set in ~/.zshenv;
+#      started here when the systemd unit is not running)
+#   2. an agent that is already there (GNOME's gcr-ssh-agent, KDE, a forwarded one)
+#   3. keychain (Arch, until it is retired)
+if [[ -n $WSL_DISTRO_NAME && -x ~/.local/bin/wsl2-ssh-agent ]]; then
+  [[ -S $SSH_AUTH_SOCK ]] || eval "$(~/.local/bin/wsl2-ssh-agent)"
+elif [[ -S $SSH_AUTH_SOCK ]]; then
+  :
+elif command -v keychain >/dev/null 2>&1; then
+  eval "$(keychain --eval --quiet id_ed25519_github id_ed25519_raspi)"
+fi
