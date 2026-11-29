@@ -7,6 +7,28 @@
 - スクリプトは自分のユーザーで実行する（root では動かない。必要な所だけ `sudo` のパスワードを聞く）
 - どのステップも何度実行してもよい。`~` の既存ファイルは `~/.dotfiles-backup/<日時>/` に退避してから置き換える
 
+## 0. （移行前）今の WSL の Arch で wsl2-ssh-agent に切り替える
+
+SSH 鍵を先に Windows の ssh-agent へ移しておくと、Fedora では鍵の作業が要らず、Arch と Fedora の
+どちらからも（そして開発コンテナからも）同じ鍵が使える。keychain のエージェントが止まって
+コンテナの push が通らなくなる問題もなくなる。Arch のターミナルで:
+
+```bash
+git clone https://github.com/qwaxgo/dotfiles.git ~/src/dotfiles   # あれば git -C ~/src/dotfiles pull
+SKIP_OS_CHECK=1 ~/src/dotfiles/fedora/install.sh link windows keys wsl
+```
+
+- `link`: `~/.zshrc` などをこのリポジトリへのリンクにする（元のファイルは `~/.dotfiles-backup/` へ）。
+  新しい `.zshrc` は wsl2-ssh-agent があればそれを使う。`~/.zshrc.local` に keychain の行があれば消す
+  （残すと後から読まれて keychain のエージェントに戻る）
+- `windows`: Windows の ssh-agent サービス（UAC の確認）、HackGen Console NF、win32yank
+- `keys`: `~/.ssh` の鍵を Windows の ssh-agent へ（パスフレーズを鍵ごとに 1 回）
+- `wsl`: wsl2-ssh-agent。`/etc/wsl.conf` に systemd が無ければ足して止まるので、Windows で
+  `wsl --terminate archlinux` してからもう一度同じコマンド
+
+終わったら Windows で `wsl --shutdown` して開き直し、`ssh-add -l` と `ssh -T git@github.com` で確かめる。
+VS Code もつなぎ直すと、開発コンテナに転送されるのが wsl2-ssh-agent になる。
+
 ## 1. WSL の Fedora
 
 ### 1-1. 入れる
@@ -25,11 +47,12 @@ MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh
 |---|---|
 | 最初 | `sudo` のパスワード |
 | ステップ `windows` | Windows の ssh-agent サービスを自動起動にする UAC の確認（初回だけ） |
-| ステップ `migrate` | SSH 鍵のパスフレーズ（鍵ごとに 1 回。Windows の ssh-agent が覚え、再起動後も聞かれない） |
+| ステップ `keys` | SSH 鍵のパスフレーズ（鍵ごとに 1 回。Windows の ssh-agent が覚え、再起動後も聞かれない。0 で済ませていれば聞かれない） |
 
 `migrate` で旧ディストロから持ってくるもの: `~/.claude`、`~/.codex`、`~/.config/ai`、`~/.config/gh`、
 `~/.config/git`、`~/.ssh/config`、`~/.ssh/known_hosts`、`~/.zsh_history`。SSH 鍵（既定は
-`id_ed25519_github` と `id_ed25519_raspi`、`SSH_KEYS="..."` で変更）は Windows の ssh-agent に入れる。
+`id_ed25519_github` と `id_ed25519_raspi`、`SSH_KEYS="..."` で変更）はステップ `keys` が Windows の
+ssh-agent に入れる（登録済みの鍵は飛ばす）。
 プロジェクトは移さないので、`~/src/` などに `git clone` し直し、`.env` など追跡外のファイルは手で移す。
 
 ### 1-2. 仕上げ
@@ -93,14 +116,16 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
 | `docker` | Docker Engine（既に使えれば飛ばす） | ○ | ○ |
 | `windows` | Windows 側: ssh-agent サービス・HackGen Console NF・win32yank | ○ | |
-| `migrate` | 旧ディストロから設定と SSH 鍵（`MIGRATE_FROM` があるときだけ） | ○ | |
+| `migrate` | 旧ディストロから設定（`MIGRATE_FROM` があるときだけ） | ○ | |
+| `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
 | `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継） | ○ | |
 | `native` | RPM Fusion・コーデック・Mozc と SKK・RTC を現地時刻に | | ○ |
 
 | 環境変数 | 意味 |
 |---|---|
-| `MIGRATE_FROM=<ディストロ>` | `migrate` の移行元 |
-| `SSH_KEYS="鍵1 鍵2"` | `migrate` で Windows の ssh-agent に入れる鍵（`~/.ssh` からの名前） |
+| `MIGRATE_FROM=<ディストロ>` | `migrate` と `keys` の移行元 |
+| `SSH_KEYS="鍵1 鍵2"` | `keys` で Windows の ssh-agent に入れる鍵（`~/.ssh` からの名前） |
+| `SKIP_OS_CHECK=1` | Fedora 以外（移行前の Arch）でも動かす。使ってよいのは `link windows keys wsl` だけ |
 | `IM=ibus` / `IM=fcitx5` | 日本語入力の仕組み（既定: GNOME は ibus、それ以外は fcitx5） |
 
 ## 4. Claude Code と Codex の切り替え（`ai`）

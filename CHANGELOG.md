@@ -2,6 +2,14 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-11-29（3）
+
+- `fedora/install.sh`: 鍵を Windows の ssh-agent に入れる所を `migrate` から新しいステップ `keys` に分けた。
+  読む場所は `MIGRATE_FROM` のディストロ、無ければこのディストロの `~/.ssh`。登録済みの鍵は飛ばす
+- `fedora/install.sh`: パッケージを入れる `pkg` が dnf の無い環境では pacman を使うようにした。
+  移行前の Arch でも `SKIP_OS_CHECK=1 install.sh link windows keys wsl` で wsl2-ssh-agent に切り替えられる
+- `docs/usage.md` に「0. （移行前）Arch で wsl2-ssh-agent に切り替える」、計画に A1b、引き継ぎ資料を更新
+
 ## 2026-11-29（2）
 
 - `fedora/install.sh` にステップ `ai` を追加: Claude Code（公式インストーラ）と Codex（npm、置き場所は `~/.local`）

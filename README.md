@@ -15,7 +15,7 @@ MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh     # WSL: 旧ディスト�
 ~/.dotfiles/fedora/portable-usb.sh                       # USB SSD の Fedora をほかの PC でも起動できるように
 ```
 
-ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate wsl native`
-（`windows`・`migrate`・`wsl` は WSL だけ、`fonts`・`native` はネイティブだけ）。
+ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native`
+（`windows`・`migrate`・`keys`・`wsl` は WSL だけ、`fonts`・`native` はネイティブだけ）。
 
 手順の詳細は [docs/usage.md](docs/usage.md)、計画と判断の理由は [docs/fedora-plan.md](docs/fedora-plan.md)、変更の記録は [CHANGELOG.md](CHANGELOG.md)。

@@ -28,16 +28,16 @@ cd ~/src/dotfiles && claude    # または ai（Fedora に移ってから）
 
 ### Arch のホームには適用しない（明示的に頼まれない限り）
 
-- `fedora/install.sh` は dnf 前提。Arch で動かしてよいのは `link` だけで、それも Arch の `~/.zshrc` などを
-  置き換える（退避はされる）。今の Arch は keychain で動いているので、やるなら
-  `SKIP_OS_CHECK=1 ~/src/dotfiles/fedora/install.sh link` で、`~/.zshrc.local`（keychain）は残す。
-  新しい `.config/zsh/ssh-agent.zsh` にも keychain の分岐があるので、二重に読んでも動く
+- `fedora/install.sh` は dnf 前提。Arch で動かしてよいのは `link windows keys wsl` だけ
+  （`SKIP_OS_CHECK=1`。`pkg` は pacman に落ちる）。これはユーザーが決めた「移行前に Arch で
+  wsl2-ssh-agent に切り替える」手順（`docs/usage.md` の 0、計画の A1b）。`link` は `~/.zshrc` などを
+  置き換える（退避はされる）。切り替えた後は `~/.zshrc.local` に keychain の行を残さない
 - Arch の今の `~/.zshrc` は古い内容のまま（`source ~/.keychain/$HOST-sh` がある版）
 
 ### Fedora の動作確認は Docker のコンテナで
 
 Arch に Docker があれば、`docs/usage.md` の「7. Fedora のコンテナで試す」で `base locale zsh link lazyvim ai`
-を確かめられる。WSL・systemd・Windows に関わるステップ（`windows` `migrate` `wsl` `native` `fonts` の一部、
+を確かめられる。WSL・systemd・Windows に関わるステップ（`windows` `migrate` `keys` `wsl` `native` `fonts` の一部、
 `portable-usb.sh`）は、実機の Fedora でしか確かめられない。
 
 ## 気をつけること
@@ -51,7 +51,9 @@ Arch に Docker があれば、`docs/usage.md` の「7. Fedora のコンテナ�
 ## 次にやること（候補）
 
 1. 上の push を確かめる
-2. Docker の Fedora コンテナで `install.sh` を試し、`docs/fedora-plan.md` の「未検証・要確認」を潰す
+2. Arch で `SKIP_OS_CHECK=1 ~/src/dotfiles/fedora/install.sh link windows keys wsl` を実際に動かし、
+   止まった所を直す（Windows 側と wsl2-ssh-agent を実機で試せる最初の機会）
+3. Docker の Fedora コンテナで `install.sh` を試し、`docs/fedora-plan.md` の「未検証・要確認」を潰す
    （パッケージ名、lazygit の COPR、HackGen の zip、Claude Code のインストーラ、npm の prefix）
-3. 後回しの項目（weather の定期実行、starship の `custom.winget`、LazyVim の Extras）
-4. Fedora の WSL ディストロを入れたら、手順 A（`docs/fedora-plan.md`）へ
+4. 後回しの項目（weather の定期実行、starship の `custom.winget`、LazyVim の Extras）
+5. Fedora の WSL ディストロを入れたら、手順 A（`docs/fedora-plan.md`）へ

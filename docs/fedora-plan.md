@@ -34,7 +34,7 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 
 | パス | 役割 |
 |---|---|
-| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）と `migrate`（旧ディストロの設定、鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ |
+| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）、`migrate`（旧ディストロの設定）、`keys`（鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ。`link windows keys wsl` は移行前の Arch でも動く（`SKIP_OS_CHECK=1`、パッケージは pacman） |
 | `docs/usage.md` | セットアップ手順（使う人向け） |
 | `fedora/portable-usb.sh` | ネイティブ（USB SSD）専用。ステップ: `check initramfs efi grub drivers system data` |
 | `.zshrc` `.zsh_plugins.txt` | 共通。開発コンテナにもコピーされる（下の「制約」） |
@@ -61,6 +61,9 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 
 - [ ] A1. Arch で、開発コンテナの中にしかないデータを退避する（`~/.claude.json` は ODM-Poser では
       `CLAUDE_CONFIG_DIR` で永続化済み。qwaxgodotcom 側のコンテナは要確認）
+- [ ] A1b. Arch で先に wsl2-ssh-agent に切り替える（docs/usage.md の 0）:
+      `SKIP_OS_CHECK=1 ~/src/dotfiles/fedora/install.sh link windows keys wsl`。`wsl --shutdown` 後、
+      Arch とコンテナで `ssh-add -l`・`ssh -T git@github.com`。これで Fedora の `keys` は「登録済み」になる
 - [ ] A2. Arch のバックアップ（PowerShell）: `wsl --export archlinux D:\backup\arch.tar`
 - [ ] A3. Fedora の WSL ディストロを自分で入れてユーザーを作る（`wsl --install FedoraLinux-43` など）
 - [ ] A4. Fedora の中で（旧ディストロ名は `wsl.exe -l -v` で確かめる）:
@@ -98,14 +101,16 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 - パッケージ名: `google-noto-sans-mono-cjk-vf-fonts`、`tree-sitter-cli`、`python3-neovim`、`eza`、
   `man-pages-ja` が Fedora 43 にあるか（無ければ `--skip-unavailable` で飛ばされ、警告が出る）
 - lazygit の COPR（`dejan/lazygit`）がまだ配布されているか
-- `migrate`: `wsl.exe -d <旧> -- tar ... | tar x` のバイナリが interop を通して壊れないか、
-  `ssh-add.exe` のパスフレーズ入力が WSL の端末から通るか
+- `migrate`: `wsl.exe -d <旧> -- tar ... | tar x` のバイナリが interop を通して壊れないか
+- `keys`: `ssh-add.exe` のパスフレーズ入力が WSL の端末から通るか、`ssh-add.exe -l` の指紋（SHA256）と
+  `ssh-keygen -lf` の指紋の書式が一致して登録済みを飛ばせるか
+- Arch での `link windows keys wsl`（`pkg` の pacman 分岐、Arch の WSL で systemd が有効か）
 - winget の ID: `equalsraf.win32yank`
 - HackGen: リリースの zip 名（`HackGen_NF_v*.zip`）と中のファイル名（`HackGenConsoleNF-*.ttf`）、
   Windows へのユーザー単位の登録（HKCU）で Windows Terminal から選べるか
 - `ai`: Claude Code の公式インストーラ（`claude.ai/install.sh`）が `~/.local/bin` に入れるか、
   npm の prefix を `~/.local` にしても既存の npm の使い方とぶつからないか
-- wsl2-ssh-agent の systemd unit の URL（`main` ブランチの `extras/systemd/user/`）と、ExecStart の書き換え
+- wsl2-ssh-agent の ExecStart の書き換え（バイナリと unit の URL は 2026-11-29 に 200 を確認。unit のソケットは `%t/wsl2-ssh-agent.sock` で `.zshenv` と一致）
 - `wsl --list --online` での Fedora の名前（`FedoraLinux-43` と仮定）
 - WSL で `systemctl --user` が使えるか（使えなければ `.config/zsh/ssh-agent.zsh` の rc 起動に落ちる）
 - `portable-usb.sh` の `disk_of`（LUKS・btrfs のサブボリュームを辿れるか）
