@@ -1,0 +1,155 @@
+# セットアップ手順（usage）
+
+この dotfiles で Fedora を整える手順。WSL の Fedora と、USB SSD に入れたネイティブの Fedora の両方で、
+同じ `fedora/install.sh` を使う。なぜそうしたかは [fedora-plan.md](fedora-plan.md)。
+
+- ディストロ（WSL の Fedora、または Fedora 本体）は先に自分で入れておく
+- スクリプトは自分のユーザーで実行する（root では動かない。必要な所だけ `sudo` のパスワードを聞く）
+- どのステップも何度実行してもよい。`~` の既存ファイルは `~/.dotfiles-backup/<日時>/` に退避してから置き換える
+
+## 1. WSL の Fedora
+
+### 1-1. 入れる
+
+```bash
+sudo dnf install -y git
+git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
+MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh
+```
+
+`MIGRATE_FROM` は旧ディストロの名前（`wsl.exe -l -v` で確かめる）。初めての PC なら付けない。
+
+途中で聞かれること:
+
+| いつ | 何を |
+|---|---|
+| 最初 | `sudo` のパスワード |
+| ステップ `windows` | Windows の ssh-agent サービスを自動起動にする UAC の確認（初回だけ） |
+| ステップ `migrate` | SSH 鍵のパスフレーズ（鍵ごとに 1 回。Windows の ssh-agent が覚え、再起動後も聞かれない） |
+
+`migrate` で旧ディストロから持ってくるもの: `~/.claude`、`~/.codex`、`~/.config/ai`、`~/.config/gh`、
+`~/.config/git`、`~/.ssh/config`、`~/.ssh/known_hosts`、`~/.zsh_history`。SSH 鍵（既定は
+`id_ed25519_github` と `id_ed25519_raspi`、`SSH_KEYS="..."` で変更）は Windows の ssh-agent に入れる。
+プロジェクトは移さないので、`~/src/` などに `git clone` し直し、`.env` など追跡外のファイルは手で移す。
+
+### 1-2. 仕上げ
+
+1. Windows の PowerShell で `wsl --terminate FedoraLinux-43`（ディストロ名は自分のもの）して開き直す。
+   ログインシェルの zsh と docker グループが有効になる
+2. Windows Terminal を開き直し、設定 > Fedora のプロファイル > 外観 > フォントを **HackGen Console NF** にする
+3. VS Code: 「WSL: Connect to WSL using Distro...」で Fedora を選び、プロジェクトを開いて「コンテナーで再度開く」
+
+## 2. ネイティブの Fedora（USB SSD: 起動用 500GB / データ用 1TB）
+
+### 2-1. インストール（Anaconda。ディスクの操作はここだけ、手で）
+
+1. Fedora Media Writer でインストール用 USB メモリを作る
+2. **内蔵ディスクを外すか、BIOS で無効にする**。こうしないと Anaconda が内蔵ディスクの EFI パーティションを
+   使い、USB SSD だけ持ち出しても起動しなくなる
+3. インストール先で**起動用 500GB だけ**を選び、手動パーティション設定:
+   `/boot/efi` 600MiB（EFI システムパーティション）、`/boot` 1GiB（ext4）、残りを btrfs（`/` と `/home`）。
+   データ用 1TB はここでは触らない
+
+### 2-2. セットアップ
+
+```bash
+sudo dnf install -y git
+git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
+~/.dotfiles/fedora/install.sh        # 終わったら再起動（入力メソッドのため）
+~/.dotfiles/fedora/portable-usb.sh   # ほかの PC でも起動できるように
+```
+
+`portable-usb.sh` の最後（ステップ `data`）で、GNOME ディスク（KDE はパーティションマネージャ）を開くか聞く。
+データ用 1TB を次のように設定してから Enter を押すと、設定が正しいかを確かめる:
+
+- 必要なら初期化（ext4 か btrfs、ラベル `DATA`）
+- マウントオプション: 「システム起動時にマウント」を ON、マウントポイント `/data`
+- オプションに `nofail,x-systemd.device-timeout=10s` を足す（データ用 SSD を挿していなくても起動が止まらない）
+
+### 2-3. 仕上げ
+
+1. 端末（GNOME Terminal / Ptyxis / Konsole）のフォントを **HackGen Console NF** にする
+2. 日本語入力: GNOME は 設定 > キーボード > 入力ソース に「日本語 (Mozc)」「日本語 (SKK)」を足す。
+   KDE は システム設定 > キーボード > 仮想キーボード で Fcitx 5 を選び、fcitx5-configtool で Mozc と SKK を足す
+3. 内蔵ディスクを戻し、BIOS の起動メニューで USB SSD を選んで起動する。ほかの PC でも試す
+4. Windows を起動して、時計がずれていないことを確かめる（Fedora は RTC を現地時刻で持つ設定にしてある）
+5. SSH 鍵はデスクトップのエージェントに `ssh-add`（鍵はバックアップから。Windows の ssh-agent は使えない）
+
+## 3. ステップと環境変数
+
+```bash
+~/.dotfiles/fedora/install.sh                # このマシンに要るステップを全部
+~/.dotfiles/fedora/install.sh zsh link       # 指定したステップだけ
+```
+
+| ステップ | 内容 | WSL | ネイティブ |
+|---|---|:-:|:-:|
+| `base` | 更新と共通パッケージ | ○ | ○ |
+| `locale` | 日本語化（ロケール・Noto CJK・langpacks-ja）。ホームのフォルダ名は英語のまま | ○ | ○ |
+| `fonts` | HackGen Console NF | | ○ |
+| `zsh` | antidote・starship・zoxide・eza、ログインシェルを zsh に | ○ | ○ |
+| `link` | dotfiles を `~` にリンク | ○ | ○ |
+| `lazyvim` | Neovim・LazyVim・lazygit、プラグインの初回導入 | ○ | ○ |
+| `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
+| `docker` | Docker Engine（既に使えれば飛ばす） | ○ | ○ |
+| `windows` | Windows 側: ssh-agent サービス・HackGen Console NF・win32yank | ○ | |
+| `migrate` | 旧ディストロから設定と SSH 鍵（`MIGRATE_FROM` があるときだけ） | ○ | |
+| `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継） | ○ | |
+| `native` | RPM Fusion・コーデック・Mozc と SKK・RTC を現地時刻に | | ○ |
+
+| 環境変数 | 意味 |
+|---|---|
+| `MIGRATE_FROM=<ディストロ>` | `migrate` の移行元 |
+| `SSH_KEYS="鍵1 鍵2"` | `migrate` で Windows の ssh-agent に入れる鍵（`~/.ssh` からの名前） |
+| `IM=ibus` / `IM=fcitx5` | 日本語入力の仕組み（既定: GNOME は ibus、それ以外は fcitx5） |
+
+## 4. Claude Code と Codex の切り替え（`ai`）
+
+```bash
+ai                    # 既定のほう（最初は claude）を起動。引数はそのまま渡る
+ai use codex          # 既定を codex に（~/.config/ai/default に保存）
+ai claude -c          # その場だけ claude で（-c は claude の「続きから」）
+AI_CLI=codex ai       # 環境変数でその場だけ codex
+ai status             # 既定と、それぞれの版
+ai update             # 両方を更新（claude update と npm）
+```
+
+ログイン: `claude` は初回起動時、`codex` は `codex login`。ログイン情報はそれぞれ `~/.claude` と `~/.codex`
+（`migrate` で旧ディストロから持ってこられる）。
+
+## 5. 確かめる
+
+```bash
+echo $SHELL                 # /usr/bin/zsh
+ssh-add -l                  # WSL: Windows の ssh-agent の鍵が見える
+ssh -T git@github.com       # Hi qwaxgo!
+nvim                        # LazyVim が開く（:checkhealth で不足を確かめる）
+ai status                   # claude と codex の版
+docker version              # Server まで表示される
+locale                      # LANG は en_US.UTF-8（シェル）。システムは ja_JP.UTF-8（localectl）
+```
+
+## 6. 困ったとき
+
+| 症状 | 対処 |
+|---|---|
+| `ssh-add -l` が空（WSL） | Windows の PowerShell で `ssh-add -l`。空なら `ssh-add $env:USERPROFILE\.ssh\<鍵>`。見えるなら `systemctl --user status wsl2-ssh-agent` |
+| 開発コンテナで鍵が見えない | VS Code の WSL ウィンドウを開き直す（VS Code は起動時の `SSH_AUTH_SOCK` を使う） |
+| アイコンが豆腐（□）になる | 端末のフォントが HackGen Console NF になっていない |
+| LazyVim のプラグインが入っていない | `nvim` を一度開くと続きが入る |
+| 途中で止まった | 直してから同じコマンドをもう一度（済んだ所は飛ばす） |
+| `~` のファイルが消えた | `~/.dotfiles-backup/<日時>/` にある |
+
+## 7. 開発: Fedora のコンテナで試す（Docker のある所で）
+
+WSL・systemd・デスクトップに関わらないステップだけを、使い捨ての Fedora で試せる:
+
+```bash
+docker run --rm -it -v ~/src/dotfiles:/dotfiles:ro fedora:43 bash -c '
+  dnf install -y sudo && useradd -m -G wheel tester &&
+  echo "tester ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/tester &&
+  su - tester -c "/dotfiles/fedora/install.sh base locale zsh link lazyvim ai"'
+```
+
+コンテナの中は WSL ではなく「ネイティブ」と判定される（`/.dockerenv` を見る）。読み取り専用で
+マウントしているので、LazyVim の `lazy-lock.json` が書けないという警告は出てよい。

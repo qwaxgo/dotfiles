@@ -20,6 +20,8 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 | ホームのフォルダ名 | 英語のまま（Desktop, Downloads, ...） | 端末で扱いやすい。`user-dirs.locale` で改名の確認も出さない |
 | シェルの出力 | 英語のまま（`.zshrc` の `LANG=en_US.UTF-8`） | もとの方針。エラーを検索しやすい |
 | エディタ | LazyVim（Neovim 0.11 以上）。設定は `.config/nvim`、配色は starship と同じ Catppuccin Mocha | |
+| 端末のフォント | HackGen Console NF（ネイティブは /usr/local/share/fonts、WSL は Windows にユーザー単位で入れる） | 日本語が全角幅にそろう等幅で、Nerd Fonts のアイコン入り |
+| AI の CLI | Claude Code（公式インストーラ）と Codex（npm、置き場所は `~/.local`）。`ai` コマンドで既定を切り替え（`ai use claude|codex`） | どちらも同じ起動方法で使え、ログインは `~/.claude` と `~/.codex` にある |
 | WSL のクリップボード | Windows の win32yank.exe（Neovim が自動で使う） | clip.exe は日本語が化ける |
 | Docker | 既に使えればそのまま（Docker Desktop の WSL 統合など）。無ければ docker-ce | 開発コンテナ用。Podman は `remoteUser` の UID まわりで詰まりやすい |
 | RPM Fusion | ネイティブのみ。free と nonfree、ffmpeg の入れ替え、@multimedia | WSL では要らない |
@@ -32,14 +34,15 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 
 | パス | 役割 |
 |---|---|
-| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim docker windows migrate wsl native`。`windows`（ssh-agent サービス・Nerd Font・win32yank）と `migrate`（旧ディストロの設定、鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ |
+| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）と `migrate`（旧ディストロの設定、鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ |
+| `docs/usage.md` | セットアップ手順（使う人向け） |
 | `fedora/portable-usb.sh` | ネイティブ（USB SSD）専用。ステップ: `check initramfs efi grub drivers system data` |
 | `.zshrc` `.zsh_plugins.txt` | 共通。開発コンテナにもコピーされる（下の「制約」） |
 | `.zshenv` | WSL の `SSH_AUTH_SOCK`（VS Code のサーバーにも渡るよう、非対話シェルでも読まれる所） |
 | `.config/zsh/*.zsh` | ホスト専用: `ssh-agent.zsh`（エージェントの選択）、`wsl.zsh`（`BROWSER`） |
 | `.config/nvim/` | LazyVim |
 | `.config/starship.toml` | プロンプト |
-| `.local/bin/` | `weather_cache.sh`、`dnf_check_updates.sh`（Arch 用 `pacman_check_updates.sh` は移行後に消す） |
+| `.local/bin/` | `ai`（Claude Code と Codex の切り替え）、`weather_cache.sh`、`dnf_check_updates.sh`（Arch 用 `pacman_check_updates.sh` は移行後に消す） |
 
 ホストから開発コンテナにマウントするもの（ODM-Poser の `devcontainer.json`）: `~/.claude`、`~/.config/gh`、
 `~/.config/git`、`~/.ssh/known_hosts`、`~/.ssh/config`、`~/.zshrc`・`~/.zsh_plugins.txt`。
@@ -64,7 +67,8 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
       `sudo dnf install -y git && git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles`
       `MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh`（UAC の確認と鍵のパスフレーズを聞かれる）
 - [ ] A5. `wsl --terminate FedoraLinux-43` して開き直し、確かめる:
-      `echo $SHELL`、`ssh-add -l`（Windows の鍵が見える）、`ssh -T git@github.com`、`nvim`、`docker version`
+      `echo $SHELL`、`ssh-add -l`（Windows の鍵が見える）、`ssh -T git@github.com`、`nvim`、`docker version`、
+      `ai status`（claude と codex の版）
 - [ ] A6. プロジェクトを `~/src/` に clone し、VS Code の「WSL: Connect to WSL using Distro」で Fedora に繋いで
       「Reopen in Container」。コンテナ内で `ssh-add -l`、`git push --dry-run`、各リポジトリの build
 - [ ] A7. 1〜2 週間使って問題なければ `wsl --unregister archlinux`。`.zshrc.local`（keychain）と
@@ -88,14 +92,19 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 ## 未検証・要確認（このリポジトリを作った時点）
 
 スクリプトは開発コンテナ（Debian）で書いたもので、Fedora の上ではまだ一度も動かしていない。
-構文チェック（`bash -n`、`zsh -n`）と、`fedora/install.sh link` を一時的な HOME で動かす確認だけ済み。
+構文チェック（`bash -n`、`zsh -n`）、`fedora/install.sh link` を一時的な HOME で動かす確認、`ai` の切り替えの
+動作確認（claude のみ入った環境）だけ済み。Fedora の上で試すには docs/usage.md の「コンテナで試す」。
 
 - パッケージ名: `google-noto-sans-mono-cjk-vf-fonts`、`tree-sitter-cli`、`python3-neovim`、`eza`、
   `man-pages-ja` が Fedora 43 にあるか（無ければ `--skip-unavailable` で飛ばされ、警告が出る）
 - lazygit の COPR（`dejan/lazygit`）がまだ配布されているか
 - `migrate`: `wsl.exe -d <旧> -- tar ... | tar x` のバイナリが interop を通して壊れないか、
   `ssh-add.exe` のパスフレーズ入力が WSL の端末から通るか
-- winget の ID: `DEVCOM.JetBrainsMonoNerdFont`、`equalsraf.win32yank`
+- winget の ID: `equalsraf.win32yank`
+- HackGen: リリースの zip 名（`HackGen_NF_v*.zip`）と中のファイル名（`HackGenConsoleNF-*.ttf`）、
+  Windows へのユーザー単位の登録（HKCU）で Windows Terminal から選べるか
+- `ai`: Claude Code の公式インストーラ（`claude.ai/install.sh`）が `~/.local/bin` に入れるか、
+  npm の prefix を `~/.local` にしても既存の npm の使い方とぶつからないか
 - wsl2-ssh-agent の systemd unit の URL（`main` ブランチの `extras/systemd/user/`）と、ExecStart の書き換え
 - `wsl --list --online` での Fedora の名前（`FedoraLinux-43` と仮定）
 - WSL で `systemctl --user` が使えるか（使えなければ `.config/zsh/ssh-agent.zsh` の rc 起動に落ちる）

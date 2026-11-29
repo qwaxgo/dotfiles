@@ -1,6 +1,6 @@
 # dotfiles
 
-zsh（antidote・starship・zoxide・eza）、LazyVim、Fedora のセットアップスクリプト。
+zsh（antidote・starship・zoxide・eza）、LazyVim、Claude Code と Codex（切り替えは `ai`）、端末フォント HackGen Console NF、Fedora のセットアップスクリプト。
 
 ## Fedora のセットアップ（WSL でもネイティブでも、Fedora の中で）
 
@@ -15,7 +15,7 @@ MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh     # WSL: 旧ディスト�
 ~/.dotfiles/fedora/portable-usb.sh                       # USB SSD の Fedora をほかの PC でも起動できるように
 ```
 
-ステップ: `base locale fonts zsh link lazyvim docker windows migrate wsl native`
+ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate wsl native`
 （`windows`・`migrate`・`wsl` は WSL だけ、`fonts`・`native` はネイティブだけ）。
 
-計画と判断の理由は [docs/fedora-plan.md](docs/fedora-plan.md)、変更の記録は [CHANGELOG.md](CHANGELOG.md)。
+手順の詳細は [docs/usage.md](docs/usage.md)、計画と判断の理由は [docs/fedora-plan.md](docs/fedora-plan.md)、変更の記録は [CHANGELOG.md](CHANGELOG.md)。

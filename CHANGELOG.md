@@ -2,6 +2,17 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-11-29（2）
+
+- `fedora/install.sh` にステップ `ai` を追加: Claude Code（公式インストーラ）と Codex（npm、置き場所は `~/.local`）
+- 切り替えコマンド `.local/bin/ai` を追加（`ai use claude|codex`、`ai status`、`ai update`、`AI_CLI=` で一時上書き）
+- 端末フォントを HackGen Console NF に変更（ネイティブは `/usr/local/share/fonts`、WSL は Windows にユーザー単位で登録）。
+  JetBrainsMono Nerd Font はやめた
+- `migrate` で `~/.codex` と `~/.config/ai` も移すようにした
+- Docker の Fedora コンテナの中を WSL と誤判定しないようにした（`/.dockerenv` を見る）
+- セットアップ手順 `docs/usage.md` と、Arch 側への引き継ぎ `worklog/2026-11-29-handoff-to-arch.md` を追加
+- `CLAUDE.md`: 最後に push のコマンドも示すルールにした
+
 ## 2026-11-29
 
 - Fedora のセットアップスクリプトを追加: `fedora/install.sh`（WSL とネイティブ。ディストロは入れてある前提。
