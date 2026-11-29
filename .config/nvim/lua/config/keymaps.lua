@@ -1,0 +1,1 @@
+-- LazyVim の既定に足すキーマップ（既定: https://www.lazyvim.org/keymaps）

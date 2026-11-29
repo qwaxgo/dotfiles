@@ -1,0 +1,1 @@
+-- LazyVim の既定に足す autocmd（既定: https://www.lazyvim.org/configuration/general#auto-commands）
