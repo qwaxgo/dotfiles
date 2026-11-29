@@ -1,0 +1,111 @@
+# Fedora 移行計画（WSL とネイティブ / ポータブル USB SSD）
+
+Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入れて持ち歩くネイティブの Fedora を、
+同じ dotfiles とスクリプトで作る。進んだらチェックボックスを更新し、変更は `CHANGELOG.md` に書く。
+
+## 目的
+
+- 開発コンテナ（VS Code Dev Containers）の環境をそのまま引き継ぐ。コンテナの定義は各リポジトリの
+  `.devcontainer/` にあるので、ホストに Docker と 6 つの設定（下記）があれば作り直すだけで戻る。
+- ホストの設定は dotfiles から 1 回のスクリプトで再現する。ディストロを替えても SSH の設定は要らない。
+- WSL でもネイティブでも、エディタは LazyVim、シェルは zsh（antidote・starship・zoxide・eza）。
+
+## 決めたこと
+
+| 項目 | 決定 | 理由 |
+|---|---|---|
+| SSH 鍵 | Windows の ssh-agent に置き、WSL へは wsl2-ssh-agent で中継（systemd ユーザー unit） | 再起動してもパスフレーズ不要。どのディストロからも同じ鍵。コンテナへは VS Code が転送 |
+| ネイティブの SSH | デスクトップのエージェント（GNOME の gcr-ssh-agent など）をそのまま使う | 追加の設定が要らない |
+| 日本語化 | `LANG=ja_JP.UTF-8`、Noto CJK、`langpacks-ja`、タイムゾーン Asia/Tokyo（WSL は Windows に従う） | |
+| ホームのフォルダ名 | 英語のまま（Desktop, Downloads, ...） | 端末で扱いやすい。`user-dirs.locale` で改名の確認も出さない |
+| シェルの出力 | 英語のまま（`.zshrc` の `LANG=en_US.UTF-8`） | もとの方針。エラーを検索しやすい |
+| エディタ | LazyVim（Neovim 0.11 以上）。設定は `.config/nvim`、配色は starship と同じ Catppuccin Mocha | |
+| WSL のクリップボード | Windows の win32yank.exe（Neovim が自動で使う） | clip.exe は日本語が化ける |
+| Docker | 既に使えればそのまま（Docker Desktop の WSL 統合など）。無ければ docker-ce | 開発コンテナ用。Podman は `remoteUser` の UID まわりで詰まりやすい |
+| RPM Fusion | ネイティブのみ。free と nonfree、ffmpeg の入れ替え、@multimedia | WSL では要らない |
+| 日本語入力 | ネイティブのみ。Mozc と SKK。GNOME は ibus、それ以外（KDE など）は fcitx5（`IM=` で変更可） | GNOME は ibus が組み込み |
+| 時計 | ネイティブは RTC を現地時刻にする（`timedatectl set-local-rtc 1`） | Windows とのデュアルブートでずれない。Windows 側を UTC にする方法は、USB SSD を挿す PC ごとにレジストリ設定が要るので採らない |
+| ポータブル化 | 全ドライバ入りの initramfs、EFI のフォールバック起動、GRUB メニュー表示、USB の省電力オフ、休止状態オフ | ほかの PC でも起動させるため |
+| ディスク操作 | スクリプトでは一切しない。分割は Anaconda、データ用 SSD のマウントは GNOME ディスク / KDE パーティションマネージャで手動。スクリプトは結果だけ確かめる | 消してはいけないディスクを誤って消さないため |
+
+## ファイル
+
+| パス | 役割 |
+|---|---|
+| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim docker windows migrate wsl native`。`windows`（ssh-agent サービス・Nerd Font・win32yank）と `migrate`（旧ディストロの設定、鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ |
+| `fedora/portable-usb.sh` | ネイティブ（USB SSD）専用。ステップ: `check initramfs efi grub drivers system data` |
+| `.zshrc` `.zsh_plugins.txt` | 共通。開発コンテナにもコピーされる（下の「制約」） |
+| `.zshenv` | WSL の `SSH_AUTH_SOCK`（VS Code のサーバーにも渡るよう、非対話シェルでも読まれる所） |
+| `.config/zsh/*.zsh` | ホスト専用: `ssh-agent.zsh`（エージェントの選択）、`wsl.zsh`（`BROWSER`） |
+| `.config/nvim/` | LazyVim |
+| `.config/starship.toml` | プロンプト |
+| `.local/bin/` | `weather_cache.sh`、`dnf_check_updates.sh`（Arch 用 `pacman_check_updates.sh` は移行後に消す） |
+
+ホストから開発コンテナにマウントするもの（ODM-Poser の `devcontainer.json`）: `~/.claude`、`~/.config/gh`、
+`~/.config/git`、`~/.ssh/known_hosts`、`~/.ssh/config`、`~/.zshrc`・`~/.zsh_plugins.txt`。
+
+### 制約: `.zshrc` は開発コンテナでも使われる
+
+ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfiles` に clone し、`.zshrc` と
+`.zsh_plugins.txt` だけをコピーする。その際 `keychain` と `/mnt/c/` を含む行を消し、`--icons` を
+`--icons=auto` にする。だから `.zshrc` には:
+
+- ホスト専用の設定を書かない（`.config/zsh/*.zsh` か、リポジトリ外の `~/.zshrc.local` へ）
+- ツールは `command -v` で確かめてから使う（コンテナに nvim は無い、など）
+- 複数行のブロックの中に上の 2 語を書かない（その行だけ消えて構文が壊れる）
+
+## 手順 A: WSL（今の PC。Arch から移る）
+
+- [ ] A1. Arch で、開発コンテナの中にしかないデータを退避する（`~/.claude.json` は ODM-Poser では
+      `CLAUDE_CONFIG_DIR` で永続化済み。qwaxgodotcom 側のコンテナは要確認）
+- [ ] A2. Arch のバックアップ（PowerShell）: `wsl --export archlinux D:\backup\arch.tar`
+- [ ] A3. Fedora の WSL ディストロを自分で入れてユーザーを作る（`wsl --install FedoraLinux-43` など）
+- [ ] A4. Fedora の中で（旧ディストロ名は `wsl.exe -l -v` で確かめる）:
+      `sudo dnf install -y git && git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles`
+      `MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh`（UAC の確認と鍵のパスフレーズを聞かれる）
+- [ ] A5. `wsl --terminate FedoraLinux-43` して開き直し、確かめる:
+      `echo $SHELL`、`ssh-add -l`（Windows の鍵が見える）、`ssh -T git@github.com`、`nvim`、`docker version`
+- [ ] A6. プロジェクトを `~/src/` に clone し、VS Code の「WSL: Connect to WSL using Distro」で Fedora に繋いで
+      「Reopen in Container」。コンテナ内で `ssh-add -l`、`git push --dry-run`、各リポジトリの build
+- [ ] A7. 1〜2 週間使って問題なければ `wsl --unregister archlinux`。`.zshrc.local`（keychain）と
+      `pacman_check_updates.sh`、`.config/zsh/ssh-agent.zsh` の keychain の分岐を消す
+
+## 手順 B: ネイティブ（USB SSD: 起動用 500GB / データ用 1TB）
+
+- [ ] B1. Fedora Media Writer でインストール用 USB メモリを作る（Workstation か KDE）
+- [ ] B2. **内蔵ディスクを外すか BIOS で無効にする**（Anaconda が内蔵ディスクの EFI パーティションを
+      使うと、USB SSD だけでは起動しなくなる）。USB SSD 2 台を挿して、インストール用 USB から起動
+- [ ] B3. Anaconda の「インストール先」で**起動用 500GB だけ**を選び、手動パーティション設定:
+      `/boot/efi` 600MiB（EFI）、`/boot` 1GiB（ext4）、残りを btrfs（`/` と `/home`）。データ用 1TB は触らない
+- [ ] B4. 起動後: このリポジトリを `~/.dotfiles` に clone して `~/.dotfiles/fedora/install.sh`
+      （RPM Fusion・Mozc・SKK・時計まで入る）。再起動
+- [ ] B5. `~/.dotfiles/fedora/portable-usb.sh`。最後の `data` でウィザードを開き、データ用 1TB を
+      `/data` に「起動時にマウント」、オプションに `nofail,x-systemd.device-timeout=10s`
+- [ ] B6. 内蔵ディスクを戻し、BIOS の起動順で USB SSD を選んで起動。別の PC でも起動を試す。
+      Windows を起動して時計がずれていないことも確かめる
+- [ ] B7. SSH: GNOME のエージェントに `ssh-add`（鍵はバックアップから。Windows の鍵は使えない）
+
+## 未検証・要確認（このリポジトリを作った時点）
+
+スクリプトは開発コンテナ（Debian）で書いたもので、Fedora の上ではまだ一度も動かしていない。
+構文チェック（`bash -n`、`zsh -n`）と、`fedora/install.sh link` を一時的な HOME で動かす確認だけ済み。
+
+- パッケージ名: `google-noto-sans-mono-cjk-vf-fonts`、`tree-sitter-cli`、`python3-neovim`、`eza`、
+  `man-pages-ja` が Fedora 43 にあるか（無ければ `--skip-unavailable` で飛ばされ、警告が出る）
+- lazygit の COPR（`dejan/lazygit`）がまだ配布されているか
+- `migrate`: `wsl.exe -d <旧> -- tar ... | tar x` のバイナリが interop を通して壊れないか、
+  `ssh-add.exe` のパスフレーズ入力が WSL の端末から通るか
+- winget の ID: `DEVCOM.JetBrainsMonoNerdFont`、`equalsraf.win32yank`
+- wsl2-ssh-agent の systemd unit の URL（`main` ブランチの `extras/systemd/user/`）と、ExecStart の書き換え
+- `wsl --list --online` での Fedora の名前（`FedoraLinux-43` と仮定）
+- WSL で `systemctl --user` が使えるか（使えなければ `.config/zsh/ssh-agent.zsh` の rc 起動に落ちる）
+- `portable-usb.sh` の `disk_of`（LUKS・btrfs のサブボリュームを辿れるか）
+
+## 後回し
+
+- `weather_cache.sh` の定期実行（systemd ユーザータイマー）。starship の `custom.weather` が使う
+- starship の `custom.winget`（PowerShell 前提で Linux では動かない）を消すか WSL 用に直す
+- LazyVim の Extras（`:LazyExtras` で選ぶと `.config/nvim/lazyvim.json` ができるのでコミット）と
+  `lazy-lock.json` のコミット
+- ネイティブで、Neovim のノーマルモードに戻ったら IME をオフにする設定
+- dotfiles の管理を chezmoi に移すか（今はシンボリックリンク）
