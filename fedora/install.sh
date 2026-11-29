@@ -4,16 +4,18 @@
 #   ~/.dotfiles/fedora/install.sh                            # このマシンに要るステップを全部
 #   MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh     # WSL: 旧ディストロから設定と鍵も移す
 #   ~/.dotfiles/fedora/install.sh zsh link                   # 指定したステップだけ
-# ステップ（この順に実行）: base locale fonts zsh link lazyvim ai docker windows migrate wsl native
-#   WSL では fonts と native を、ネイティブでは windows・migrate・wsl を飛ばす。
-#   windows と migrate は WSL から Windows のコマンドを呼ぶ（interop）。どのステップも何度実行してもよい。
+#   SKIP_OS_CHECK=1 ~/src/dotfiles/fedora/install.sh link windows keys wsl
+#                                                            # 移行前の Arch で wsl2-ssh-agent に切り替える
+# ステップ（この順に実行）: base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native
+#   WSL では fonts と native を、ネイティブでは windows・migrate・keys・wsl を飛ばす。
+#   windows・migrate・keys は WSL から Windows のコマンドを呼ぶ（interop）。どのステップも何度実行してもよい。
 # ディスクの分割・フォーマット・マウントはしない（ネイティブの USB SSD 化は fedora/portable-usb.sh）。
 # 計画と判断の理由: docs/fedora-plan.md
 set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-ALL_STEPS=(base locale fonts zsh link lazyvim ai docker windows migrate wsl native)
+ALL_STEPS=(base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native)
 # migrate: 旧ディストロの ~ から持ってくるもの（秘密鍵は Windows の ssh-agent へ。~/.gitconfig は
 # 使わない（git の設定は ~/.config/git）。~/.zshrc.local は Arch の keychain 用なので持ってこない）
 # .codex: Codex のログインと設定。.config/ai: ai コマンドの既定
@@ -38,7 +40,12 @@ is_wsl() {
 has_systemd() { [[ -d /run/systemd/system ]]; }
 have()        { command -v "$1" >/dev/null 2>&1; }
 # dnf5: このリリースに無いパッケージは飛ばす（dnf が報告する）。必須のものは後で have で確かめる
-pkg()         { sudo dnf install -y --skip-unavailable "$@"; }
+# Arch（移行前に windows・keys・wsl を先に済ませるとき）は pacman
+pkg() {
+  if have dnf; then sudo dnf install -y --skip-unavailable "$@"
+  elif have pacman; then sudo pacman -S --needed --noconfirm "$@"
+  else die "dnf も pacman も無い: $* を手で入れる"; fi
+}
 
 # ---------------------------------------------------------------------------
 step_base() {
@@ -220,7 +227,7 @@ step_wsl() {
   if SSH_AUTH_SOCK="$sock" ssh-add -l; then
     note "Windows の ssh-agent の鍵が見える"
   else
-    warn "鍵が見えない: MIGRATE_FROM=<旧ディストロ> で step migrate（または Windows の ssh-add.exe）"
+    warn "鍵が見えない: ステップ keys（旧ディストロからなら MIGRATE_FROM=<名前>）"
   fi
 }
 
@@ -303,19 +310,36 @@ step_migrate() {
   wsl.exe -d "$from" --cd '~' -- sh -c "ls -d $MIGRATE_ITEMS 2>/dev/null | tar czpf - -T -" \
     | tar xzpf - -C "$HOME"
   note "プロジェクトは移さない: ~/src などに git clone し、.env のような追跡外のファイルは手で"
+}
 
-  log "migrate: $from の SSH 鍵（$SSH_KEYS）を Windows の ssh-agent へ"
-  local winhome winuser ssh_add k dst
-  winhome=$(wslpath "$(win '$env:USERPROFILE')")
-  winuser=$(win '$env:USERNAME')
+# ---------------------------------------------------------------------------
+# SSH 鍵（$SSH_KEYS）を Windows の ssh-agent に登録する。読む場所は MIGRATE_FROM があればその
+# ディストロの ~/.ssh、無ければこのディストロの ~/.ssh（Arch で先に済ませるとき）。
+# 登録済みの鍵（公開鍵の指紋が ssh-add.exe -l にある）は飛ばすので、パスフレーズは初回だけ聞かれる
+step_keys() {
+  is_wsl || return 0
+  have powershell.exe || { warn "keys: Windows のコマンドが呼べない"; return 0; }
+  local from=${MIGRATE_FROM:-} winhome winuser ssh_add listed k dst fp
   ssh_add="$(wslpath "$(win '$env:WINDIR')")/System32/OpenSSH/ssh-add.exe"
   [[ -x $ssh_add ]] || { warn "Windows の ssh-add.exe が無い（ステップ windows を先に）"; return 0; }
+  log "keys: ${from:-このディストロ} の SSH 鍵（$SSH_KEYS）を Windows の ssh-agent へ"
+  # src_cat <ファイル>: ~/.ssh/<ファイル> を標準出力へ（無ければ失敗）
+  src_cat() {
+    if [[ -n $from ]]; then wsl.exe -d "$from" --cd '~' -- cat ".ssh/$1" 2>/dev/null
+    else cat "$HOME/.ssh/$1" 2>/dev/null; fi
+  }
+  winhome=$(wslpath "$(win '$env:USERPROFILE')")
+  winuser=$(win '$env:USERNAME')
+  listed=$("$ssh_add" -l 2>/dev/null | tr -d '\r' || true)
   mkdir -p "$winhome/.ssh"
   for k in $SSH_KEYS; do
-    if ! wsl.exe -d "$from" --cd '~' -- test -f ".ssh/$k"; then warn "$from に ~/.ssh/$k が無い"; continue; fi
+    fp=$(src_cat "$k.pub" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}' || true)
+    if [[ -n $fp && $listed == *"$fp"* ]]; then note "$k: 登録済み"; continue; fi
     dst="$winhome/.ssh/$k"
-    wsl.exe -d "$from" --cd '~' -- cat ".ssh/$k" > "$dst"
-    wsl.exe -d "$from" --cd '~' -- cat ".ssh/$k.pub" > "$dst.pub" 2>/dev/null || rm -f "$dst.pub"
+    if ! src_cat "$k" > "$dst" || [[ ! -s $dst ]]; then
+      rm -f "$dst"; warn "${from:-このディストロ} に ~/.ssh/$k が無い"; continue
+    fi
+    src_cat "$k.pub" > "$dst.pub" || rm -f "$dst.pub"
     # Windows の OpenSSH は他人が読める秘密鍵を拒むので、自分だけ読めるようにする
     icacls.exe "$(wslpath -w "$dst")" /inheritance:r /grant:r "$winuser:(R)" >/dev/null
     "$ssh_add" "$(wslpath -w "$dst")"   # パスフレーズを聞かれる
