@@ -4,7 +4,7 @@
 #   ~/.dotfiles/fedora/install.sh                            # このマシンに要るステップを全部
 #   MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh     # WSL: 旧ディストロから設定と鍵も移す
 #   ~/.dotfiles/fedora/install.sh zsh link                   # 指定したステップだけ
-# ステップ（この順に実行）: base locale fonts zsh link lazyvim docker windows migrate wsl native
+# ステップ（この順に実行）: base locale fonts zsh link lazyvim ai docker windows migrate wsl native
 #   WSL では fonts と native を、ネイティブでは windows・migrate・wsl を飛ばす。
 #   windows と migrate は WSL から Windows のコマンドを呼ぶ（interop）。どのステップも何度実行してもよい。
 # ディスクの分割・フォーマット・マウントはしない（ネイティブの USB SSD 化は fedora/portable-usb.sh）。
@@ -13,10 +13,13 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-ALL_STEPS=(base locale fonts zsh link lazyvim docker windows migrate wsl native)
+ALL_STEPS=(base locale fonts zsh link lazyvim ai docker windows migrate wsl native)
 # migrate: 旧ディストロの ~ から持ってくるもの（秘密鍵は Windows の ssh-agent へ。~/.gitconfig は
 # 使わない（git の設定は ~/.config/git）。~/.zshrc.local は Arch の keychain 用なので持ってこない）
-MIGRATE_ITEMS=".claude .config/gh .config/git .ssh/config .ssh/known_hosts .zsh_history"
+# .codex: Codex のログインと設定。.config/ai: ai コマンドの既定
+MIGRATE_ITEMS=".claude .codex .config/ai .config/gh .config/git .ssh/config .ssh/known_hosts .zsh_history"
+# このスクリプトの中でも ~/.local/bin（claude・codex・wsl2-ssh-agent）を見つけられるように
+export PATH="$HOME/.local/bin:$PATH"
 SSH_KEYS=${SSH_KEYS:-"id_ed25519_github id_ed25519_raspi"}
 # ~ に張るリンク（.local/bin/* は step_link で足す）。~/.zshrc.local はマシンごとなので張らない
 LINKS=(.zshrc .zshenv .zsh_plugins.txt .config/starship.toml .config/zsh .config/nvim)
@@ -26,7 +29,12 @@ note() { printf '\033[1;32m  ->\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m!!\033[0m %s\n' "$*" >&2; }
 die()  { printf '\033[1;31mxx\033[0m %s\n' "$*" >&2; exit 1; }
 
-is_wsl()      { [[ -n ${WSL_DISTRO_NAME:-} ]] || grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null; }
+# WSL の上のコンテナ（docker run fedora など）はカーネル名に microsoft が付くが、WSL としては扱わない
+in_container() { [[ -f /.dockerenv || -f /run/.containerenv ]]; }
+is_wsl() {
+  [[ -n ${WSL_DISTRO_NAME:-} ]] && return 0
+  ! in_container && grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null
+}
 has_systemd() { [[ -d /run/systemd/system ]]; }
 have()        { command -v "$1" >/dev/null 2>&1; }
 # dnf5: このリリースに無いパッケージは飛ばす（dnf が報告する）。必須のものは後で have で確かめる
@@ -63,22 +71,41 @@ step_locale() {
 }
 
 # ---------------------------------------------------------------------------
+# 端末のフォント: HackGen Console NF（日本語が全角幅にそろう等幅 + Nerd Fonts のアイコン）
+FONT_NAME="HackGen Console NF"
+
+# HackGen の最新リリースの NF 版 zip を展開し、HackGen Console NF の .ttf を $1 に置く
+# （同じ zip の HackGen35 は字幅が 3:5 の別ファミリーなので除く）
+fetch_hackgen() {
+  local out=$1 tmp url
+  { have jq && have unzip; } || pkg jq unzip
+  tmp=$(mktemp -d)
+  url=$(curl -fsSL https://api.github.com/repos/yuru7/HackGen/releases/latest \
+    | jq -r '.assets[] | select(.name | test("^HackGen_NF_v.*\\.zip$")) | .browser_download_url' | head -1)
+  [[ -n $url ]] || { rm -rf "$tmp"; die "HackGen の NF 版が見つからない（github.com/yuru7/HackGen/releases）"; }
+  curl -fL -o "$tmp/hackgen.zip" "$url"
+  unzip -q "$tmp/hackgen.zip" -d "$tmp"
+  mkdir -p "$out"
+  find "$tmp" -name 'HackGenConsoleNF-*.ttf' -exec cp {} "$out/" \;
+  rm -rf "$tmp"
+  compgen -G "$out/HackGenConsoleNF-*.ttf" >/dev/null || die "zip に HackGenConsoleNF-*.ttf が無い"
+}
+
 step_fonts() {
   if is_wsl; then
-    note "fonts: WSL では飛ばす（端末のフォントは Windows 側: ステップ windows）"
+    note "fonts: WSL では飛ばす（端末は Windows Terminal なので、フォントは Windows 側: ステップ windows）"
     return
   fi
-  log "fonts: JetBrainsMono Nerd Font（eza・starship・LazyVim のアイコン）"
-  if fc-list | grep -qi 'JetBrainsMono Nerd'; then note "入っている"; return; fi
-  local dir=/usr/local/share/fonts/JetBrainsMonoNerdFont tmp
+  log "fonts: $FONT_NAME（端末・LazyVim。eza・starship のアイコン入り）"
+  if fc-list | grep -q "$FONT_NAME"; then note "入っている"; return; fi
+  local tmp
   tmp=$(mktemp -d)
-  curl -fL -o "$tmp/font.tar.xz" \
-    https://github.com/ryanoasis/nerd-fonts/releases/latest/download/JetBrainsMono.tar.xz
-  sudo mkdir -p "$dir"
-  sudo tar -xJf "$tmp/font.tar.xz" -C "$dir"
+  fetch_hackgen "$tmp"
+  sudo mkdir -p /usr/local/share/fonts/HackGenConsoleNF
+  sudo cp "$tmp"/*.ttf /usr/local/share/fonts/HackGenConsoleNF/
   rm -rf "$tmp"
   sudo fc-cache -f
-  note "端末のフォントを「JetBrainsMono Nerd Font」にする"
+  note "端末（GNOME Terminal / Ptyxis / Konsole）のフォントを「$FONT_NAME」にする"
 }
 
 # ---------------------------------------------------------------------------
@@ -204,7 +231,7 @@ win() { powershell.exe -NoProfile -NonInteractive -Command "$@" | tr -d '\r'; }
 step_windows() {
   is_wsl || return 0
   have powershell.exe || { warn "windows: Windows のコマンドが呼べない（/etc/wsl.conf の [interop]）"; return 0; }
-  log "windows: Windows 側の ssh-agent サービス・Nerd Font・win32yank"
+  log "windows: Windows 側の ssh-agent サービス・$FONT_NAME・win32yank"
   local status id
   status=$(win '(Get-Service ssh-agent -ErrorAction SilentlyContinue).Status')
   if [[ -z $status ]]; then
@@ -214,16 +241,52 @@ step_windows() {
     win "Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-Command','Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent'"
   fi
   note "ssh-agent: $(win '(Get-Service ssh-agent -ErrorAction SilentlyContinue).Status')"
-  # Nerd Font: 端末（Windows Terminal）のアイコン。win32yank: Neovim のクリップボード（clip.exe は日本語が化ける）
+  windows_font
+  # win32yank: Neovim のクリップボード（clip.exe は日本語が化ける）
   if have winget.exe; then
-    for id in DEVCOM.JetBrainsMonoNerdFont equalsraf.win32yank; do
-      winget.exe install --id "$id" -e --accept-source-agreements --accept-package-agreements \
-        || warn "winget $id: 失敗か導入済み（winget list $id で確認）"
-    done
-    note "Windows Terminal の Fedora のプロファイル > 外観 > フォント: JetBrainsMono Nerd Font"
+    winget.exe install --id equalsraf.win32yank -e --accept-source-agreements --accept-package-agreements \
+      || warn "winget equalsraf.win32yank: 失敗か導入済み（winget list win32yank で確認）"
   else
-    warn "winget が無い: JetBrainsMono Nerd Font と win32yank を手で入れる"
+    warn "winget が無い: win32yank を手で入れる（github.com/equalsraf/win32yank）"
   fi
+}
+
+# HackGen Console NF を Windows にユーザー単位で入れる（管理者権限なし）:
+# %LOCALAPPDATA%\Microsoft\Windows\Fonts に置き、HKCU のフォント一覧に登録
+windows_font() {
+  local fonts reg f base
+  fonts="$(wslpath "$(win '$env:LOCALAPPDATA')")/Microsoft/Windows/Fonts"
+  if compgen -G "$fonts/HackGenConsoleNF-*.ttf" >/dev/null; then
+    note "$FONT_NAME: Windows に入っている"
+  else
+    fetch_hackgen "$fonts"
+    reg='HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+    for f in "$fonts"/HackGenConsoleNF-*.ttf; do
+      base=$(basename "$f" .ttf)   # HackGenConsoleNF-Bold -> HackGen Console NF Bold (TrueType)
+      win "New-ItemProperty -Path '$reg' -Name '$FONT_NAME ${base#HackGenConsoleNF-} (TrueType)' -Value '$(wslpath -w "$f")' -PropertyType String -Force | Out-Null"
+    done
+    note "$FONT_NAME を Windows に入れた"
+  fi
+  note "Windows Terminal を開き直し、設定 > Fedora のプロファイル > 外観 > フォント: $FONT_NAME"
+}
+
+# ---------------------------------------------------------------------------
+step_ai() {
+  log "ai: Claude Code と Codex の CLI、切り替えコマンド ai（.local/bin/ai）"
+  pkg nodejs npm
+  # Claude Code: 公式のネイティブインストーラ（~/.local/bin/claude。claude update で更新）
+  have claude || curl -fsSL https://claude.ai/install.sh | bash
+  # Codex: npm。グローバルの置き場所を ~/.local にして sudo なしで入れる（~/.local/bin は PATH にある）
+  [[ $(npm config get prefix) == "$HOME/.local" ]] || npm config set prefix "$HOME/.local"
+  have codex || npm install -g @openai/codex
+  link_one .local/bin/ai
+  if [[ ! -s ${XDG_CONFIG_HOME:-$HOME/.config}/ai/default ]]; then
+    mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/ai"
+    echo claude > "${XDG_CONFIG_HOME:-$HOME/.config}/ai/default"
+  fi
+  have claude || warn "claude が入らなかった"
+  have codex || warn "codex が入らなかった"
+  note "ログイン: claude（初回起動時）/ codex login。切り替え: ai use codex、確認: ai status（docs/usage.md）"
 }
 
 # ---------------------------------------------------------------------------

@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# ai — Claude Code（claude）と Codex（codex）を切り替えて起動する
+#   ai [引数...]             既定のエージェントを起動（引数はそのまま渡す）
+#   ai use claude|codex      既定を切り替える（~/.config/ai/default に保存）
+#   ai claude|codex [引数...] その場だけ指定して起動
+#   ai status                既定と、それぞれの版
+#   ai update                両方を更新
+#   AI_CLI=codex ai          環境変数でその場だけ上書き（AI_AGENT は Claude Code 自身が使うので避けた）
+# 入れるのは fedora/install.sh のステップ ai。使い方: docs/usage.md
+set -euo pipefail
+
+conf=${XDG_CONFIG_HOME:-$HOME/.config}/ai/default
+
+current() {
+  local a=${AI_CLI:-}
+  [[ -n $a ]] || a=$(cat "$conf" 2>/dev/null || true)
+  echo "${a:-claude}"
+}
+
+is_agent() { [[ ${1:-} == claude || ${1:-} == codex ]]; }
+
+run() {
+  local a=$1
+  shift
+  is_agent "$a" || { echo "ai: 知らないエージェント: $a（claude か codex）" >&2; exit 2; }
+  command -v "$a" >/dev/null 2>&1 || { echo "ai: $a が入っていない（fedora/install.sh ai）" >&2; exit 127; }
+  exec "$a" "$@"
+}
+
+version_of() {
+  if command -v "$1" >/dev/null 2>&1; then "$1" --version 2>/dev/null | head -1; else echo "未導入"; fi
+}
+
+case ${1:-} in
+  use)
+    is_agent "${2:-}" || { echo "使い方: ai use claude|codex" >&2; exit 2; }
+    mkdir -p "$(dirname "$conf")"
+    echo "$2" > "$conf"
+    echo "ai: 既定を $2 にした"
+    ;;
+  claude | codex)
+    a=$1
+    shift
+    run "$a" "$@"
+    ;;
+  status)
+    echo "既定: $(current)${AI_CLI:+（AI_CLI で上書き中）}"
+    printf '  claude  %s\n' "$(version_of claude)"
+    printf '  codex   %s\n' "$(version_of codex)"
+    ;;
+  update)
+    command -v claude >/dev/null 2>&1 && claude update
+    npm install -g @openai/codex@latest
+    ;;
+  help | -h | --help)
+    sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    run "$(current)" "$@"
+    ;;
+esac
