@@ -1,0 +1,124 @@
+{
+  "_comment": "GitHub のリリースから取るもの。tag・assets は scripts/cooldown.lua bump releases が書く（公開から 7 日経った正式リリース）。patterns は Lua のパターン",
+  "tools": {
+    "antidote": {
+      "repo": "mattmc3/antidote",
+      "commit": "9bb69ab99c6f05d6e6ae237f7ce222eeeb5b4a14",
+      "assets": {},
+      "patterns": {},
+      "published_at": "2026-08-07T17:29:12Z",
+      "tag": "v2.3.0"
+    },
+    "hackgen": {
+      "repo": "yuru7/HackGen",
+      "commit": "6960f16d830ef1b76ccf8d99ed871a6241c28e7d",
+      "assets": {
+        "nf": {
+          "name": "HackGen_NF_v2.10.0.zip",
+          "url": "https://github.com/yuru7/HackGen/releases/download/v2.10.0/HackGen_NF_v2.10.0.zip",
+          "sha256": "f8abd483d5edfad88a78ed511978f43c83b43c48e364aa29ebe4a68217474428",
+          "sha256_by": "cooldown.lua"
+        }
+      },
+      "patterns": {
+        "nf": "^HackGen_NF_v[%d%.]+%.zip$"
+      },
+      "published_at": "2024-12-29T07:21:52Z",
+      "tag": "v2.10.0"
+    },
+    "kanata": {
+      "repo": "jtroo/kanata",
+      "commit": "02242ef761ef43b860eac30067ce86904be7d466",
+      "assets": {
+        "linux-x64": {
+          "name": "linux-binaries-x64.zip",
+          "url": "https://github.com/jtroo/kanata/releases/download/v1.12.0/linux-binaries-x64.zip",
+          "sha256": "0bedd91567c5d7c54679061baadc37e4f83fb71750003999bc1d11f2c9754f36"
+        },
+        "windows-x64": {
+          "name": "windows-binaries-x64.zip",
+          "url": "https://github.com/jtroo/kanata/releases/download/v1.12.0/windows-binaries-x64.zip",
+          "sha256": "13947ed78cfa3284bfef854e3c542c74ab366236b72fd9f7e039f8638deead9d"
+        }
+      },
+      "patterns": {
+        "linux-x64": "^linux%-binaries%-x64%.zip$",
+        "windows-x64": "^windows%-binaries%-x64%.zip$"
+      },
+      "published_at": "2026-07-05T06:39:27Z",
+      "tag": "v1.12.0"
+    },
+    "lazygit": {
+      "repo": "jesseduffield/lazygit",
+      "commit": "e0fbfd50c36e1ef88c52297ca34750e640b4f5f4",
+      "assets": {
+        "linux-x64": {
+          "name": "lazygit_0.66.3_linux_x86_64.tar.gz",
+          "url": "https://github.com/jesseduffield/lazygit/releases/download/v0.66.3/lazygit_0.66.3_linux_x86_64.tar.gz",
+          "sha256": "0a23f429a95f0d09db298b3c291536d818de066aa5a85c255806f0490ff6656b"
+        }
+      },
+      "patterns": {
+        "linux-x64": "^lazygit_[%d%.]+_linux_x86_64%.tar%.gz$"
+      },
+      "published_at": "2026-11-07T23:26:48Z",
+      "tag": "v0.66.3"
+    },
+    "mason-registry": {
+      "repo": "mason-org/mason-registry",
+      "commit": "67bc589261176e6ff918b889e5cb28f8ec7241df",
+      "assets": {},
+      "patterns": {},
+      "published_at": "2026-11-23T11:00:59Z",
+      "tag": "2026-11-23-tacit-girdle"
+    },
+    "neovim": {
+      "repo": "neovim/neovim",
+      "commit": "779c36969e31080503be2dfccbcc3f999e289606",
+      "assets": {
+        "linux-x64": {
+          "name": "nvim-linux-x86_64.tar.gz",
+          "url": "https://github.com/neovim/neovim/releases/download/v0.12.6/nvim-linux-x86_64.tar.gz",
+          "sha256": "474430d53e6264f6d6dd18db42d6dc9df3a1b56ca9e88a325bbf860e1a811d87"
+        }
+      },
+      "patterns": {
+        "linux-x64": "^nvim%-linux%-x86_64%.tar%.gz$"
+      },
+      "published_at": "2026-10-09T15:43:25Z",
+      "tag": "v0.12.6"
+    },
+    "starship": {
+      "repo": "starship/starship",
+      "commit": "f8e4e2155542cc84f49b342122d371f74e0ad253",
+      "assets": {
+        "linux-x64": {
+          "name": "starship-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/starship/starship/releases/download/v1.27.0/starship-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "10c8eb4cb3b761d9bf59ea828444c2dab36c900b7d69a69e08814b286969df89"
+        }
+      },
+      "patterns": {
+        "linux-x64": "^starship%-x86_64%-unknown%-linux%-musl%.tar%.gz$"
+      },
+      "published_at": "2026-10-17T09:17:43Z",
+      "tag": "v1.27.0"
+    },
+    "wsl2-ssh-agent": {
+      "repo": "mame/wsl2-ssh-agent",
+      "commit": "850ac8fbdea3ce1d8b0f7b221c904ffc14662815",
+      "assets": {
+        "linux-x64": {
+          "name": "wsl2-ssh-agent",
+          "url": "https://github.com/mame/wsl2-ssh-agent/releases/download/v0.9.7/wsl2-ssh-agent",
+          "sha256": "281c64f6079598de1a455292d533f3ae21837980a3d3012074bc14ad695325d8"
+        }
+      },
+      "patterns": {
+        "linux-x64": "^wsl2%-ssh%-agent$"
+      },
+      "published_at": "2025-11-26T16:20:35Z",
+      "tag": "v0.9.7"
+    }
+  }
+}

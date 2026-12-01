@@ -1,3 +1,11 @@
+# antidote のプラグイン（.zshrc が静的バンドル .zsh_plugins.zsh を作る）。
+# preset: の行は版の固定（push から 7 日経った commit。scripts/cooldown.lua bump zsh が書く）
+# kind:defer は romkatv/zsh-defer を取ってくるので、それも固定する
+preset:romkatv/zsh-defer pin:53a26e287fbbe2dcebb3aa1801546c6de32416fa
+preset:ohmyzsh/ohmyzsh pin:6c31a91a3e82b4055b36cc088c2f27f81119ba60
+preset:zsh-users/zsh-history-substring-search pin:a0bdb0d47dbaba31dba2db7af8c48a5d9c74049a
+preset:zsh-users/zsh-autosuggestions pin:85919cd1ffa7d2d5412f6d3fe437ebdbeeec4fc5
+preset:zsh-users/zsh-syntax-highlighting pin:e6683f20e5c38d3e5447f45845d04ddda75d0f23
 zsh-users/zsh-syntax-highlighting kind:defer
 zsh-users/zsh-autosuggestions kind:defer
 zsh-users/zsh-history-substring-search
