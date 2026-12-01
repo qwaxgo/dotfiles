@@ -35,7 +35,7 @@ M.desktop = desktop
 M.is_cosmic = is_linux and is_found(desktop, 'cosmic')
 M.is_wayland = is_linux and os.getenv('WAYLAND_DISPLAY') ~= nil
 
--- 職場などで dotfiles の機能を絞るときの指定（windows/setup.ps1 が書く。無ければ自宅の既定）:
+-- 職場などで dotfiles の機能を絞るときの指定（windows/setup-*.ps1 が書く。無ければ自宅の既定）:
 --   ~/.config/dotfiles/profile.json  { "profile": "work", "allow": ["powertoys", "kanata"] }
 local function read_profile()
    local path = M.home .. '/.config/dotfiles/profile.json'

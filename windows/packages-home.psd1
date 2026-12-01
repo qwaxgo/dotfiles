@@ -1,19 +1,19 @@
-@{
-    # winget で入れるアプリ（windows/setup.ps1 が入れ、windows/update.ps1 が 7 日待ってから更新する）。
+﻿@{
+    # 自宅の winget のアプリ（windows/setup-home.ps1 が入れ、windows/update-home.ps1 が 7 日待ってから更新する）。
+    # 職場の一覧は packages-work.psd1（別のファイル。職場の入口はこのファイルを読まない）。
     #
     # Groups:   グループ名 → winget の ID
-    # Profiles: プロファイルごとに入れるグループ（-Profile Home / Work）
+    # Default:  入れるグループ
     # Optional: -With で選んだときだけ入れるグループ（例: -With creative,games）
-    # Allow:    職場では許可されたものだけ入れる ID → 許可の名前（~/.config/dotfiles/profile.json の allow）。
-    #           許可が出ないときの代わり: docs/work-fallbacks.md
     #
     # 入れないもの: VS Code（別に入れる）、ランタイム類（VCRedist・.NET など。アプリが必要なときに入れる）
+    #           Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive・Copilot・Windows App。会社が管理している）
+    # WezTerm（nightly）は winget ではなく lib/wezterm.ps1 が GitHub の公式リリースの zip で入れる（winget はハッシュが合わない）
     Groups   = @{
-        # 端末・シェル・CLI（自宅・職場の両方）
+        # 端末・シェル・エディタ
         core      = @(
             'Microsoft.PowerShell'
             'Microsoft.WindowsTerminal'
-            'wez.wezterm.nightly'          # 安定版は 2024-02 から出ていないので nightly
             'Starship.Starship'
             'ajeetdsouza.zoxide'
             'junegunn.fzf'
@@ -24,11 +24,20 @@
             'JesseDuffield.lazygit'
             'Neovim.Neovim'
             'Git.Git'
-            'GitHub.cli'
             'equalsraf.win32yank'          # WSL の Neovim のクリップボード
+            'Microsoft.WSL'
+        )
+        # 自宅だけの CLI・ユーティリティ
+        tools     = @(
+            'GitHub.cli'
             '7zip.7zip'
             'voidtools.Everything'
-            'Microsoft.WSL'
+        )
+        # ファイル転送と SSH の鍵。WinSSH-Pageant は Windows の ssh-agent を Pageant として見せ、
+        # WinSCP・PuTTY 系がその鍵を使えるようにする（lib/ssh.ps1 がサインイン時の起動を確かめる）
+        ssh       = @(
+            'WinSCP.WinSCP'
+            'NathanBeals.WinSSH-Pageant'
         )
         powertoys = @(
             'Microsoft.PowerToys'
@@ -48,17 +57,11 @@
         apps      = @(
             'Vivaldi.Vivaldi'
             'Ablaze.Floorp'
-            'Microsoft.Edge'
             'Discord.Discord'
             'SlackTechnologies.Slack'
-            'Microsoft.Teams'
-            'Microsoft.Outlook'
-            'Microsoft.365Copilot'
             'Google.JapaneseIME'
             'Mega.MEGASync'
-            'Microsoft.OneDrive'
             'Malwarebytes.Malwarebytes'
-            'Microsoft.WindowsApp'
             'VideoLAN.VLC'
             'nomacs.nomacs'
         )
@@ -94,17 +97,7 @@
         )
     }
 
-    Profiles = @{
-        Home = @('core', 'powertoys', 'dev', 'apps', 'drivers')
-        Work = @('core', 'powertoys')
-    }
+    Default  = @('core', 'ssh', 'tools', 'powertoys', 'dev', 'apps', 'drivers')
 
     Optional = @('creative', 'games', 'hardware')
-
-    Allow    = @{
-        'Microsoft.PowerToys' = 'powertoys'
-        'wez.wezterm.nightly' = 'wezterm'
-        'Neovim.Neovim'       = 'nvim'
-        'JesseDuffield.lazygit' = 'lazygit'
-    }
 }

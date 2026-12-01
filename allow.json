@@ -1,0 +1,19 @@
+{
+  "_comment": "職場で、申請して許可が出たら入れるもの（allow の表）。windows/setup-*.ps1 と linux/install-*.sh が、職場のときにこの順で 1 つずつ聞いて ~/.config/dotfiles/profile.json の allow に書く。代わり: docs/work-fallbacks.md",
+  "items": [
+    { "name": "nvim", "label": "Neovim 本体（エディタ。Windows の win32yank も）。lazyvim と両方の許可が要る" },
+    { "name": "lazyvim", "label": "LazyVim（Neovim の設定とプラグイン約 30 個・Mason の言語サーバー。Ubuntu の gcc・make・nodejs・npm・ripgrep・fd・fzf）。nvim と両方の許可が要る" },
+    { "name": "font", "label": "HackGen Console NF（端末用の日本語フォント。GitHub の公式リリース。無ければ Cascadia Mono）" },
+    { "name": "wezterm", "label": "WezTerm（端末。GitHub の公式リリース）" },
+    { "name": "lazygit", "label": "lazygit（Git の操作）" },
+    { "name": "powertoys", "label": "PowerToys（Windows の便利機能）" },
+    { "name": "kanata", "label": "kanata（CapsLock を単独で Esc、押したままで Ctrl。常駐）" },
+    { "name": "github", "label": "GitHub CLI（gh。GitHub の SaaS 申請）" },
+    { "name": "rancher", "label": "Rancher Desktop（コンテナ。Docker Desktop の代わり）" },
+    { "name": "claude", "label": "Claude Code（AI。Anthropic の SaaS）" },
+    { "name": "codex", "label": "Codex CLI（AI。OpenAI の SaaS）" },
+    { "name": "winget-client", "label": "Microsoft.WinGet.Client（PowerShell モジュール。PSGallery。winget のアプリを 7 日待ってから更新するのに使う）" },
+    { "name": "zed", "label": "Zed（エディタ。Neovim が通らなかったときの次の候補。AI と自動更新は dotfiles が切る）" },
+    { "name": "zoom", "label": "Zoom（Web 会議。申請や相手しだい。社内は Teams）" }
+  ]
+}

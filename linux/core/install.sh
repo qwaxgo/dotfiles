@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
-# Linux のセットアップ: Fedora（WSL と USB SSD のネイティブ、COSMIC）と Ubuntu LTS（職場の WSL）。
+# Linux のセットアップの本体（直接は実行しない）。入口は linux/install-home.sh（自宅: Fedora の WSL と USB SSD の
+# ネイティブ、COSMIC）と linux/install-work.sh（職場: Ubuntu LTS の WSL）。入口を分けているのは取り違えの事故を防ぐため:
+# 入口ごとにパッケージの一覧（linux/packages-home.sh / packages-work.sh）を読み、profile.json と食い違ったら止まる。
 # ディストロ自体は入れてある前提。自分のユーザーで実行（必要な所だけ sudo）:
-#   ~/.dotfiles/linux/install.sh                            # このマシンに要るステップを全部
-#   MIGRATE_FROM=archlinux ~/.dotfiles/linux/install.sh     # WSL: 旧ディストロから設定と鍵も移す
-#   ~/.dotfiles/linux/install.sh zsh link                   # 指定したステップだけ
+#   ~/.dotfiles/linux/install-home.sh                            # このマシンに要るステップを全部
+#   MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh     # WSL: 旧ディストロから設定と鍵も移す
+#   ~/.dotfiles/linux/install-home.sh zsh link                   # 指定したステップだけ
 # ステップ（この順に実行）:
 #   base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native wezterm kanata cosmic
 #   WSL では fonts・native・wezterm・kanata・cosmic を、ネイティブでは windows・migrate・keys・wsl を飛ばす。
 #   windows・migrate・keys は WSL から Windows のコマンドを呼ぶ（interop）。どのステップも何度実行してもよい。
 # サプライチェーン対策: GitHub から落とすもの（Neovim・starship・lazygit・kanata・HackGen・wsl2-ssh-agent・
 #   antidote）は pins/releases.json の版（公開から 7 日経ったもの）を sha256 を確かめて入れる。プラグインは
-#   ロックファイルの版、npm は --before で 7 日前まで。更新は linux/update.sh
+#   ロックファイルの版、npm は --before で 7 日前まで。更新は linux/update-home.sh / update-work.sh
 # ディスクの分割・フォーマット・マウントはしない（ネイティブの USB SSD 化は fedora/portable-usb.sh）。
 # 計画と判断の理由: docs/fedora-plan.md
 set -euo pipefail
 # shellcheck source=linux/lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
+require_entry install
 
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
 ALL_STEPS=(base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native wezterm kanata cosmic)
@@ -30,27 +33,30 @@ LINKS=(.zshrc .zshenv .zsh_plugins.txt .config/starship.toml .config/zsh .config
 NATIVE_LINKS=(.config/wezterm .config/kanata)
 
 # ---------------------------------------------------------------------------
+# Ubuntu は fd・bat の名前が違う（fdfind・batcat）。LazyVim と習慣のために別名を ~/.local/bin に
+ubuntu_aliases() {
+  [[ $OS == ubuntu ]] || return 0
+  mkdir -p "$HOME/.local/bin"
+  have fd || { have fdfind && ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"; }
+  have bat || { have batcat && ln -sfn "$(command -v batcat)" "$HOME/.local/bin/bat"; }
+  return 0
+}
+
 step_base() {
   log "base: 更新と共通パッケージ（$OS）"
   case $OS in
     fedora)
       sudo dnf upgrade -y --refresh
-      pkg dnf5-plugins git curl wget unzip tar xz gzip which findutils procps-ng fontconfig \
-          zsh openssh-clients gcc gcc-c++ make jq python3 nodejs npm \
-          ripgrep fd-find fzf bat eza zoxide vim-enhanced glibc-langpack-en
+      pkg_from BASE
       ;;
     ubuntu)
       sudo apt-get update -qq && APT_UPDATED=1
       sudo DEBIAN_FRONTEND=noninteractive apt-get upgrade -y -qq
-      pkg git curl wget unzip tar xz-utils gzip findutils procps fontconfig \
-          zsh openssh-client build-essential jq python3 python3-venv nodejs npm \
-          ripgrep fd-find fzf bat eza zoxide vim locales
-      # Ubuntu は fd・bat の名前が違う（fdfind・batcat）。LazyVim と習慣のために別名を ~/.local/bin に
-      mkdir -p "$HOME/.local/bin"
-      have fd || { have fdfind && ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"; }
-      have bat || { have batcat && ln -sfn "$(command -v batcat)" "$HOME/.local/bin/bat"; }
+      # 一覧は入口ごと（職場は packages-work.sh: スクリプトに要るもの・シェル・vim の最低限だけ）
+      pkg_from BASE
+      ubuntu_aliases
       ;;
-    arch) pkg git curl wget unzip tar jq zsh ripgrep fd fzf bat eza zoxide ;;
+    arch) pkg_from BASE ;;
     *) die "知らないディストリビューション" ;;
   esac
   npmrc_cooldown
@@ -61,11 +67,10 @@ step_locale() {
   log "locale: 日本語化（フォント・メッセージ・タイムゾーン）。ホームのフォルダ名は英語のまま"
   case $OS in
     fedora)
-      pkg langpacks-ja glibc-langpack-ja man-pages-ja \
-          google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts google-noto-sans-mono-cjk-vf-fonts
+      pkg_from LOCALE
       ;;
     ubuntu)
-      pkg language-pack-ja fonts-noto-cjk manpages-ja
+      pkg_from LOCALE
       sudo locale-gen ja_JP.UTF-8 en_US.UTF-8 >/dev/null
       ;;
   esac
@@ -107,7 +112,7 @@ fetch_hackgen() {
 
 step_fonts() {
   if is_wsl; then
-    note "fonts: WSL では飛ばす（端末は Windows 側なので、フォントも Windows 側: windows/setup.ps1）"
+    note "fonts: WSL では飛ばす（端末は Windows 側なので、フォントも Windows 側: windows/setup-*.ps1）"
     return
   fi
   log "fonts: $FONT_NAME（端末・LazyVim。eza・starship のアイコン入り）"
@@ -129,7 +134,7 @@ step_fonts() {
 # ---------------------------------------------------------------------------
 step_zsh() {
   log "zsh: antidote・starship・ログインシェル"
-  pkg zsh zoxide eza jq
+  pkg_from ZSH
   install_antidote
   # starship: ディストロのパッケージは無いか古いので、ピンのリリース（~/.local/bin）
   install_starship
@@ -168,14 +173,15 @@ step_link() {
 
 # ---------------------------------------------------------------------------
 step_lazyvim() {
+  nvim_allowed || { note "lazyvim: 飛ばす（職場で nvim と lazyvim の両方の許可が要る。代わり: Zed（Windows）、VS Code、vim）"; return 0; }
   log "lazyvim: Neovim と LazyVim が使うもの"
   case $OS in
-    fedora) pkg neovim git gcc make unzip curl ripgrep fd-find fzf tree-sitter-cli nodejs npm python3-neovim wl-clipboard ;;
-    ubuntu) pkg git gcc make unzip curl ripgrep fd-find fzf nodejs npm python3-pynvim ;;
+    fedora) pkg_from LAZYVIM ;;
+    ubuntu) pkg_from LAZYVIM; ubuntu_aliases ;;
   esac
   # Fedora の neovim は新しいのでそのまま。Ubuntu の apt は古い（LazyVim は 0.11 以上）のでピンのリリース
   if [[ $OS != fedora ]] || ! have nvim; then install_nvim; fi
-  install_lazygit
+  if allowed lazygit; then install_lazygit; else note "lazygit: 飛ばす（職場で許可が無い）"; fi
   have nvim || die "neovim が入らなかった"
   local v
   v=$(nvim --version | head -1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
@@ -209,6 +215,16 @@ docker_config_wsl() {
 
 step_docker() {
   docker_config_wsl
+  if [[ $(profile_name) == work ]]; then
+    # 職場: Docker Engine は入れない。コンテナは Rancher Desktop（Windows。allow に rancher）の WSL 統合で
+    if have docker && docker version >/dev/null 2>&1; then note "docker: 使える（Rancher Desktop など）"; return; fi
+    if allowed rancher; then
+      note "docker: Rancher Desktop の Preferences > WSL > Integrations でこのディストロを ON にする"
+    else
+      note "docker: 飛ばす（職場で rancher の許可が無い。Docker Engine・Docker Desktop は入れない）"
+    fi
+    return
+  fi
   if have docker && docker version >/dev/null 2>&1; then
     note "docker: 使える状態なので飛ばす（Docker Desktop・Rancher Desktop の WSL 統合を含む）"
     return
@@ -249,7 +265,8 @@ step_docker() {
 VSCODE_RG_SETTINGS='{"todo-tree.ripgrep.ripgrep": "/usr/bin/rg"}'
 vscode_ripgrep() {
   is_wsl || return 0
-  pkg ripgrep jq
+  # 職場では入れない（rg は LazyVim のときだけ入る）。無ければ設定もしない
+  if [[ $(profile_name) == work ]]; then have rg || return 0; else pkg ripgrep jq; fi
   local f="$HOME/.vscode-server/data/Machine/settings.json" tmp
   mkdir -p "$(dirname "$f")"
   [[ -s $f ]] || echo '{}' > "$f"
@@ -267,6 +284,11 @@ vscode_ripgrep() {
 # ---------------------------------------------------------------------------
 # 開発コンテナを VS Code なしで（LazyVim で）使う: 公式の devcontainer CLI と devc（.local/bin/devc）
 step_devc() {
+  if ! { nvim_allowed && allowed rancher; }; then
+    note "devc: 飛ばす（職場で nvim・lazyvim・rancher の許可が要る。代わり: VS Code の Dev Containers）"
+    vscode_ripgrep
+    return 0
+  fi
   log "devc: devcontainer CLI（@devcontainers/cli）、devc（開発コンテナの中で LazyVim）、VS Code の ripgrep"
   pkg nodejs npm jq
   # npm のグローバルの置き場所は ~/.local（sudo なし）。公開から 7 日経った版
@@ -298,7 +320,7 @@ step_wsl() {
   # エージェントが作り直したソケットもコンテナから見える。.zshenv と同じパス。
   # 調べるときは ExecStart に --verbose を足して journalctl --user -u wsl2-ssh-agent
   cat > "$unit" <<'EOF'
-# linux/install.sh のステップ wsl が書く（手で直さない）
+# linux/install-*.sh のステップ wsl が書く（手で直さない）
 [Unit]
 Description=wsl2-ssh-agent (Windows の ssh-agent を WSL へ中継)
 ConditionUser=!root
@@ -336,7 +358,7 @@ win() { powershell.exe -NoProfile -NonInteractive -Command "$@" | tr -d '\r'; }
 step_windows() {
   is_wsl || return 0
   have powershell.exe || { warn "windows: Windows のコマンドが呼べない（/etc/wsl.conf の [interop]）"; return 0; }
-  log "windows: Windows 側の ssh-agent サービス（アプリ・フォント・端末の設定は windows/setup.ps1）"
+  log "windows: Windows 側の ssh-agent サービス（アプリ・フォント・端末の設定は windows/setup-*.ps1）"
   local status
   status=$(win '(Get-Service ssh-agent -ErrorAction SilentlyContinue).Status')
   if [[ -z $status ]]; then
@@ -346,28 +368,29 @@ step_windows() {
     win "Start-Process powershell -Verb RunAs -Wait -ArgumentList '-NoProfile','-Command','Set-Service ssh-agent -StartupType Automatic; Start-Service ssh-agent'"
   fi
   note "ssh-agent: $(win '(Get-Service ssh-agent -ErrorAction SilentlyContinue).Status')"
-  # win32yank（Neovim のクリップボード）と PowerShell 7（wsl2-ssh-agent が使う）は windows/setup.ps1 が入れる
+  # win32yank（Neovim のクリップボード）と PowerShell 7（wsl2-ssh-agent が使う）は windows/setup-*.ps1 が入れる
   win 'if (Get-Command pwsh.exe -ErrorAction SilentlyContinue) { "yes" }' | grep -q yes \
-    || warn "Windows に PowerShell 7 が無い: Windows 側で windows/setup.ps1 を実行する（wsl2-ssh-agent が使う）"
-  have win32yank.exe || warn "win32yank.exe が無い: Windows 側で windows/setup.ps1（Neovim のクリップボード）"
+    || warn "Windows に PowerShell 7 が無い: Windows 側で windows/setup-*.ps1 を実行する（wsl2-ssh-agent が使う）"
+  have win32yank.exe || warn "win32yank.exe が無い: Windows 側で windows/setup-*.ps1（Neovim のクリップボード）"
 }
 
 # ---------------------------------------------------------------------------
 step_ai() {
+  # 職場では、選定と申請が通ったものだけ（allow に claude / codex）。どちらも SaaS
+  if ! allowed claude && ! allowed codex; then note "ai: 飛ばす（職場で claude・codex の許可が無い）"; return 0; fi
   log "ai: Claude Code と Codex の CLI、切り替えコマンド ai（.local/bin/ai）"
-  pkg nodejs npm
   # Claude Code: 公式のネイティブインストーラ（~/.local/bin/claude。更新は claude 自身。
   # 遅らせたいときは ~/.claude/settings.json に "autoUpdatesChannel": "stable"）
-  have claude || curl -fsSL https://claude.ai/install.sh | bash
+  if allowed claude; then have claude || curl -fsSL https://claude.ai/install.sh | bash; fi
   # Codex: npm（公開から 7 日経った版）
-  have codex || npm_aged_install @openai/codex
+  if allowed codex; then pkg nodejs npm; have codex || npm_aged_install @openai/codex; fi
   link_one .local/bin/ai
   if [[ ! -s ${XDG_CONFIG_HOME:-$HOME/.config}/ai/default ]]; then
     mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/ai"
-    echo claude > "${XDG_CONFIG_HOME:-$HOME/.config}/ai/default"
+    { allowed claude && echo claude || echo codex; } > "${XDG_CONFIG_HOME:-$HOME/.config}/ai/default"
   fi
-  have claude || warn "claude が入らなかった"
-  have codex || warn "codex が入らなかった"
+  allowed claude && ! have claude && warn "claude が入らなかった"
+  allowed codex && ! have codex && warn "codex が入らなかった"
   note "ログイン: claude（初回起動時）/ codex login。切り替え: ai use codex、確認: ai status（docs/usage.md）"
 }
 
@@ -519,7 +542,7 @@ step_kanata() {
   local unit="$HOME/.config/systemd/user/kanata.service"
   mkdir -p "$(dirname "$unit")"
   cat > "$unit" <<'EOF'
-# linux/install.sh のステップ kanata が書く（手で直さない）
+# linux/install-*.sh のステップ kanata が書く（手で直さない）
 [Unit]
 Description=kanata（キーの割り当て。~/.config/kanata/kanata.kbd）
 
@@ -572,6 +595,8 @@ main() {
   [[ ${steps[*]} == link ]] || sudo -v
   # jq はピンを読むのに要る
   have jq || pkg jq
+  # 職場: 許可（allow）の表を聞く（allow.json。DOTFILES_NO_WIZARD=1 で聞かない）。自宅: profile.json に home と書く
+  [[ ${steps[*]} == link ]] || { allow_wizard; save_home_profile; }
   for s in "${steps[@]}"; do "step_$s"; done
   log "完了。新しい端末を開く（または exec zsh）。ネイティブは入力メソッドとキーのために再起動する"
 }

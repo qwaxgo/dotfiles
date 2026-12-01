@@ -1,5 +1,5 @@
 -- LazyVim の既定に足すオプション（既定: https://www.lazyvim.org/configuration/general）
--- WSL のクリップボード: Windows 側の win32yank.exe（fedora/install.sh のステップ windows が入れる）を
+-- WSL のクリップボード: Windows 側の win32yank.exe（linux/install-*.sh のステップ windows が入れる）を
 -- Neovim が自動で使う。clip.exe は日本語が化けるので使わない。
 
 -- 開発コンテナの中（.local/bin/devc が開く）: win32yank も wl-clipboard も無いので、コピーは OSC 52 で

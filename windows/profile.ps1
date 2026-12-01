@@ -1,8 +1,8 @@
-﻿# PowerShell 7 のプロファイル（dotfiles）。$PROFILE には windows/setup.ps1 が、これを読む 1 行だけを書く
+﻿# PowerShell 7 のプロファイル（dotfiles）。$PROFILE には windows/setup-*.ps1 が、これを読む 1 行だけを書く
 # （$PROFILE は OneDrive の中にあることが多く、リンクにすると同期で壊れるため）。
 #
 # ls・rm・cp・cat などの標準の別名はそのまま（オプションは PowerShell の流儀）。
-# 足りないツールは setup.ps1 が入れる（ここでは入れない。起動を遅くしないため）。
+# 足りないツールは setup-*.ps1 が入れる（ここでは入れない。起動を遅くしないため）。
 
 $global:DotfilesDir = Split-Path -Parent $PSScriptRoot
 
@@ -81,7 +81,7 @@ if (Get-Command starship.exe -ErrorAction SilentlyContinue) {
         Write-DotfilesPromptMarks
         "PS $($executionContext.SessionState.Path.CurrentLocation)$('>' * ($nestedPromptLevel + 1)) "
     }
-    Write-Host 'starship が無い: ~\.dotfiles\windows\setup.ps1 で入る' -ForegroundColor Yellow
+    Write-Host 'starship が無い: ~\.dotfiles\windows\setup-*.ps1 で入る' -ForegroundColor Yellow
 }
 
 # ---------------------------------------------------------------- zoxide（z・zi。zi の選択画面は fzf）

@@ -1,27 +1,34 @@
-﻿# winget: 入れる（setup.ps1）と、7 日待ってから更新する（update.ps1）
+﻿# winget: 入れる（setup-*.ps1）と、7 日待ってから更新する（update-*.ps1）
 #
 # winget には「公開から N 日経った版だけ」という設定が無いので、自分で待つ:
-#   - update.ps1 を実行するたびに、各アプリの「入っている版より新しい版」を、初めて見た日時と一緒に
+#   - update-*.ps1 を実行するたびに、各アプリの「入っている版より新しい版」を、初めて見た日時と一緒に
 #     %LOCALAPPDATA%\dotfiles\winget-seen.json に書く
 #   - 初めて見てから 7 日経った版のうち、いちばん新しいものに --version を付けて更新する
-#   - なので、update.ps1 をしばらく実行していなかったときも、すぐには更新しない（見てから 7 日）
-#   - 初めてのセットアップ（setup.ps1）は、その時点の最新を入れる
+#   - なので、update-*.ps1 をしばらく実行していなかったときも、すぐには更新しない（見てから 7 日）
+#   - 初めてのセットアップ（setup-*.ps1）は、その時点の最新を入れる
 # 版の一覧は Microsoft.WinGet.Client（winget 公式の PowerShell モジュール）で読む（表の文字を読まない）
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $script:WingetSeen = Join-Path $script:StateDir 'winget-seen.json'
 
-function Get-PackageList([string]$ProfileName, [string[]]$With) {
-    $data = Import-PowerShellDataFile (Join-Path $script:Dotfiles 'windows\packages.psd1')
-    $groups = @($data.Profiles[$ProfileName]) + @($With | Where-Object { $_ })
+# 一覧はプロファイルごとに別のファイル（packages-home.psd1 / packages-work.psd1）。職場は自宅の一覧を読まない
+function Get-PackageData([ValidateSet('Home', 'Work')][string]$ProfileName) {
+    Import-PowerShellDataFile (Join-Path $script:Dotfiles ("windows\packages-{0}.psd1" -f $ProfileName.ToLowerInvariant()))
+}
+
+function Get-PackageList([ValidateSet('Home', 'Work')][string]$ProfileName, [string[]]$With) {
+    $data = Get-PackageData $ProfileName
+    $groups = @($data.Default) + @($With | Where-Object { $_ })
     $ids = foreach ($g in $groups) {
-        if (-not $data.Groups.ContainsKey($g)) { Write-Warn "packages.psd1 に $g というグループは無い"; continue }
+        if (-not $data.Groups.ContainsKey($g)) { Write-Warn "packages-$($ProfileName.ToLowerInvariant()).psd1 に $g というグループは無い"; continue }
         $data.Groups[$g]
     }
+    $allow = if ($data.ContainsKey('Allow')) { $data.Allow } else { @{} }
+    # 許可は 1 つか、全部が要る配列（Neovim は本体 nvim と LazyVim の lazyvim の両方）
     $ids | Select-Object -Unique | Where-Object {
-        $need = $data.Allow[$_]
-        if ($need -and -not (Test-Allowed $need)) {
-            Write-Note "$_ は飛ばす（職場で $need の許可が無い）"
+        $missing = @($allow[$_] | Where-Object { $_ -and -not (Test-Allowed $_) })
+        if ($missing.Count) {
+            Write-Note "$_ は飛ばす（職場で $($missing -join '・') の許可が無い）"
             return $false
         }
         $true
@@ -46,14 +53,33 @@ function Install-WingetPackages([string[]]$Ids) {
         # 別のプロセスで動かして待つ。直接呼ぶと、出力をパイプしているとき（Tee・ツールからの実行）に
         # 呼んだ側の PowerShell ごと終わることがあった（2026-12-01、sharkdp.fd の導入中）
         $log = Join-Path ([IO.Path]::GetTempPath()) "dotfiles-winget-$id.log"
-        $p = Start-Process -FilePath winget -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -ArgumentList @(
-            'install', '--exact', '--id', $id, '--source', 'winget', '--silent',
-            '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+        # ほかのインストールが動いている（MSI の 1618 = winget の 0x8A150102）ときは、少し待ってやり直す
+        # （サンドボックスで、直前の WSL の導入の後片付けと PowerToys がぶつかった）
+        # 1 つが止まったまま（サンドボックスで Microsoft.365Copilot が 10 分以上）でも先へ進むよう、20 分で打ち切る
+        $timedOut = $false
+        for ($try = 1; $try -le 4; $try++) {
+            $p = Start-Process -FilePath winget -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -ArgumentList @(
+                'install', '--exact', '--id', $id, '--source', 'winget', '--silent',
+                '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+            $null = $p.Handle   # 先にハンドルを取っておかないと、終わった後の ExitCode が空になる
+            if (-not $p.WaitForExit(20 * 60 * 1000)) {
+                $timedOut = $true
+                & taskkill.exe /PID $p.Id /T /F 2>&1 | Out-Null
+                break
+            }
+            if ($p.ExitCode -ne -1978334974 -or $try -eq 4) { break }
+            Write-Note "ほかのインストールが動いているので 60 秒待ってやり直す（$try/3）"
+            Start-Sleep -Seconds 60
+        }
         # 進み具合の表示（CR で上書きする行・棒グラフ・回る記号）は落として、最後の数行だけ出す
         (Get-Content -LiteralPath $log -ErrorAction SilentlyContinue) -split "`r" |
             Where-Object { $_ -match '\S' -and $_ -notmatch '[█▒]|^\s*[-\\|/]\s*$' } |
             Select-Object -Last 3 | ForEach-Object { Write-Host "     $_" }
-        if ($p.ExitCode -ne 0) { Write-Warn "$id が入らなかった（終了コード $($p.ExitCode)、$log）" }
+        if ($timedOut) {
+            Write-Warn "$id が 20 分で終わらないので打ち切った（あとで setup-*.ps1 -Only packages でもう一度。$log）"
+        } elseif ($p.ExitCode -ne 0) {
+            Write-Warn "$id が入らなかった（終了コード $($p.ExitCode)、$log）"
+        }
     }
     Update-ProcessPath
 }
@@ -87,7 +113,7 @@ function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
 
     foreach ($id in $Ids) {
         $pkg = Get-WinGetPackage -Id $id -MatchOption Equals -Source winget -ErrorAction SilentlyContinue | Select-Object -First 1
-        if (-not $pkg -or -not $pkg.InstalledVersion) { continue }   # 入っていない（入れるのは setup.ps1）
+        if (-not $pkg -or -not $pkg.InstalledVersion) { continue }   # 入っていない（入れるのは setup-*.ps1）
         if (-not $seen.ContainsKey($id)) { $seen[$id] = @{} }
         $installed = $pkg.InstalledVersion
         # AvailableVersions は新しい順。入っている版より前にあるものが「新しい版」
@@ -102,7 +128,7 @@ function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
         foreach ($v in @($newer)) {
             if (-not $seen[$id].ContainsKey($v)) { $seen[$id][$v] = $now.ToString('o') }
         }
-        $ready = @($newer) | Where-Object { [datetime]::Parse($seen[$id][$_]).ToUniversalTime() -le $limit } | Select-Object -First 1
+        $ready = @($newer) | Where-Object { (ConvertTo-UtcDate $seen[$id][$_]) -le $limit } | Select-Object -First 1
         $waiting = @($newer) | Where-Object { $_ -ne $ready } | Select-Object -First 1
         if ($ready) {
             Write-Step "$id $installed -> $ready（見てから $script:CooldownDays 日以上）"
@@ -111,7 +137,7 @@ function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
                 if ($r.Status -ne 'Ok') { Write-Warn "$id の更新: $($r.Status) $($r.ExtendedErrorCode)" }
             }
         } elseif ($waiting) {
-            $since = [datetime]::Parse($seen[$id][$waiting]).ToLocalTime()
+            $since = (ConvertTo-UtcDate $seen[$id][$waiting]).ToLocalTime()
             Write-Note "$id $waiting は待ち（$($since.AddDays($script:CooldownDays).ToString('MM/dd HH:mm')) から）"
         }
         # 入れた版・古い版の記録は消す

@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# Linux の更新（サプライチェーン対策で、公開から 7 日経ったものだけ）。自分のユーザーで:
-#   ~/.dotfiles/linux/update.sh             # ふだん
-#   ~/.dotfiles/linux/update.sh --dry-run   # 何が変わるかだけ
-#   ~/.dotfiles/linux/update.sh --bump      # ロックも新しくする（自宅で。結果はコミットして push）
-#   ~/.dotfiles/linux/update.sh zsh nvim    # 指定したステップだけ
+# Linux の更新の本体（直接は実行しない。入口は linux/update-home.sh と linux/update-work.sh）。
+# サプライチェーン対策で、公開から 7 日経ったものだけ。自分のユーザーで:
+#   ~/.dotfiles/linux/update-home.sh             # ふだん（職場は update-work.sh）
+#   ~/.dotfiles/linux/update-home.sh --dry-run   # 何が変わるかだけ
+#   ~/.dotfiles/linux/update-home.sh --bump      # ロックも新しくする（自宅だけ。結果はコミットして push）
+#   ~/.dotfiles/linux/update-home.sh zsh nvim    # 指定したステップだけ
 # ステップ（この順）: pull bump system releases zsh npm wezterm nvim
 #   pull      dotfiles を git pull（--ff-only。手元に変更があれば飛ばす）
 #   bump      --bump のときだけ: scripts/cooldown.lua bump all（ロックとピンを 7 日前の版に。GitHub API）
@@ -16,7 +17,8 @@
 #   nvim      LazyVim のプラグインを lazy-lock.json の版に（:Lazy update は使わない）
 set -euo pipefail
 # shellcheck source=linux/lib.sh
-. "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+. "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
+require_entry update
 
 ALL_STEPS=(pull bump system releases zsh npm wezterm nvim)
 DRY=
@@ -31,6 +33,7 @@ for a in "$@"; do
   esac
 done
 ((${#steps[@]})) || steps=("${ALL_STEPS[@]}")
+[[ -z $BUMP || $DOTFILES_ENTRY == home ]] || die "職場では --bump は使えない（ロックは自宅で新しくして push する）"
 
 run() { if [[ -n $DRY ]]; then note "（--dry-run）$*"; else "$@"; fi; }
 
@@ -92,7 +95,7 @@ step_releases() {
   done
   if ! is_wsl && [[ -n $(installed_pin hackgen) && $(installed_pin hackgen) != "$(pin hackgen tag)" ]]; then
     log "HackGen: $(installed_pin hackgen) -> $(pin hackgen tag)"
-    [[ -n $DRY ]] || FORCE=1 "$DOTFILES_DIR/linux/install.sh" fonts
+    [[ -n $DRY ]] || FORCE=1 bash "$DOTFILES_DIR/linux/core/install.sh" fonts
   fi
   if [[ -d $HOME/.antidote/.git ]]; then
     [[ -n $DRY ]] && note "antidote $(pin antidote tag)" || install_antidote

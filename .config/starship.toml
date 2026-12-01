@@ -57,7 +57,7 @@ symbol = "⛅"
 shell = ["bash", "--noprofile", "--norc"]
 
 [custom.winget]
-# 7 日待ちの winget の更新の数（windows/update.ps1 が書く。Windows だけ）
+# 7 日待ちの winget の更新の数（windows/update-*.ps1 が書く。Windows だけ）
 os = "windows"
 command = "Get-Content $env:TEMP\\winget_updates -ErrorAction SilentlyContinue"
 when = "Test-Path $env:TEMP\\winget_updates"

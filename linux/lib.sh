@@ -1,4 +1,4 @@
-# linux/install.sh と linux/update.sh が読む共通の関数（bash）。単独では実行しない
+# linux/core/install.sh と linux/core/update.sh が読む共通の関数（bash）。単独では実行しない
 # shellcheck shell=bash
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -58,11 +58,125 @@ pkg() {
 }
 
 # ---------------------------------------------------------------- 自宅 / 職場（~/.config/dotfiles/profile.json）
-# { "profile": "work", "allow": ["kanata", ...] }。Windows の setup.ps1 と WezTerm も同じファイルを読む
-profile_name() { [[ -r $PROFILE_JSON ]] && jq -r '.profile // "home"' "$PROFILE_JSON" 2>/dev/null || echo home; }
+# { "profile": "work", "allow": ["kanata", ...] }。Windows の setup-*.ps1 と WezTerm も同じファイルを読む
+# 自宅 / 職場と、職場で使ってよいもの（allow）。WSL で Linux 側に profile.json が無ければ、Windows 側
+# （windows/setup-*.ps1 が書く %USERPROFILE%\.config\dotfiles\profile.json）を読む。
+# 許可の答えはこの PC の中だけ（リポジトリには入れない）。
+# jq が入る前（step_base の初め）にも読めるよう、grep で読む（ConvertTo-Json の複数行の JSON も）
+_PROFILE_FILE=
+profile_file() {
+  if [[ -z $_PROFILE_FILE ]]; then
+    _PROFILE_FILE=none
+    if [[ -r $PROFILE_JSON ]]; then
+      _PROFILE_FILE=$PROFILE_JSON
+    elif is_wsl && have cmd.exe && have wslpath; then
+      local up f
+      up=$(cd /mnt/c 2>/dev/null && cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')
+      if [[ -n $up && $up != *%* ]]; then
+        f="$(wslpath "$up")/.config/dotfiles/profile.json"
+        [[ -r $f ]] && _PROFILE_FILE=$f
+      fi
+    fi
+  fi
+  [[ $_PROFILE_FILE != none ]] && echo "$_PROFILE_FILE"
+}
+_profile_flat() { local f; f=$(profile_file) && tr -d '\r\n' < "$f"; }
+# profile.json が無いときは入口のプロファイル（職場の入口で「自宅＝全部許可」にならないように）
+profile_name() {
+  local flat
+  if ! flat=$(_profile_flat); then echo "${DOTFILES_ENTRY:-home}"; return; fi
+  if grep -qE '"profile"[[:space:]]*:[[:space:]]*"work"' <<<"$flat"; then echo work; else echo home; fi
+}
+
+# ---------------------------------------------------------------- 入口（install-home.sh / install-work.sh など）
+# 入口を職場と自宅で分けている（取り違えの事故を防ぐ）。本体（linux/core/*.sh）は入口からしか動かない。
+# 入口ごとにパッケージの一覧（linux/packages-<home|work>.sh）を読み、profile.json と食い違ったら止まる
+require_entry() {
+  local kind=$1 saved
+  case ${DOTFILES_ENTRY:-} in
+    home|work) ;;
+    *) die "直接は実行しない: linux/${kind}-home.sh（自宅）か linux/${kind}-work.sh（職場）から" ;;
+  esac
+  if _profile_flat >/dev/null 2>&1; then
+    saved=$(profile_name)
+    [[ $saved == "$DOTFILES_ENTRY" ]] ||
+      die "このマシンは「$saved」として設定してある（$(profile_file)）。linux/${kind}-$saved.sh を使う。本当に切り替えるときだけ、そのファイルを消してから"
+  elif [[ $kind == update ]]; then
+    die "まだセットアップしていない（profile.json が無い）: 先に linux/install-$DOTFILES_ENTRY.sh"
+  fi
+  # shellcheck source=/dev/null
+  . "$DOTFILES_DIR/linux/packages-$DOTFILES_ENTRY.sh"
+  if [[ $DOTFILES_ENTRY == work && ${WORK_OS:-} != "$OS" ]]; then
+    die "職場は ${WORK_OS:-ubuntu} だけ（linux/packages-work.sh）。このマシンは $OS"
+  fi
+}
+
+# パッケージの一覧（PKG_<用途>_<OS>、無ければ PKG_<用途>）を入れる
+pkg_from() {
+  local v="PKG_${1}_${OS}"
+  declare -p "$v" >/dev/null 2>&1 || v="PKG_$1"
+  declare -p "$v" >/dev/null 2>&1 || return 0
+  local -n _list="$v"
+  ((${#_list[@]})) && pkg "${_list[@]}"
+  return 0
+}
+
+# 自宅の入口: profile.json が無ければ home と書く（あとで職場の入口を間違えて実行しても止まるように）
+save_home_profile() {
+  [[ $DOTFILES_ENTRY == home ]] || return 0
+  _profile_flat >/dev/null 2>&1 && return 0
+  mkdir -p "$(dirname "$PROFILE_JSON")"
+  printf '{\n  "profile": "home",\n  "allow": []\n}\n' > "$PROFILE_JSON"
+  _PROFILE_FILE=$PROFILE_JSON
+  note "自宅（$PROFILE_JSON）"
+}
+# Neovim は本体（nvim）と LazyVim（lazyvim）の両方の許可が要る。片方でも無ければ Neovim は入れない
+nvim_allowed() { allowed nvim && allowed lazyvim; }
 allowed() {
   [[ $(profile_name) == work ]] || return 0
-  jq -e --arg n "$1" '(.allow // []) | index($n)' "$PROFILE_JSON" >/dev/null 2>&1
+  _profile_flat | grep -oE '"allow"[[:space:]]*:[[:space:]]*\[[^]]*\]' | grep -qE "\"$1\""
+}
+
+# 職場: 許可（allow）の表を 1 つずつ聞いて Linux 側の profile.json に書く（allow.json の順。Enter は今のまま）。
+# 職場の入口（install-work.sh）だけ。WSL で Windows 側が職場なら、その答えを使う（二度は聞かない）
+allow_wizard() {
+  local cur=() name label ans yes out=()
+  [[ ${DOTFILES_ENTRY:-} == work ]] || return 0
+  [[ -t 0 && -z ${DOTFILES_NO_WIZARD:-} ]] || return 0
+  local f; f=$(profile_file)
+  if [[ -n $f && $f != "$PROFILE_JSON" ]]; then
+    note "職場（Windows 側の $f の allow を使う。変えるときは Windows で windows/setup-work.ps1 -Only profile）"
+    return 0
+  fi
+  have jq || pkg jq
+  for name in $(jq -r '.items[].name' "$DOTFILES_DIR/allow.json"); do allowed "$name" && cur+=("$name"); done
+  echo
+  printf '\033[1;36m  職場で許可が出たもの（申請の結果）を答える。y = 許可あり / n = 無し / Enter = 今のまま\033[0m\n'
+  while IFS=$'\t' read -r name label <&3; do
+    yes=0; [[ " ${cur[*]} " == *" $name "* ]] && yes=1
+    while true; do
+      read -r -p "$(printf '  %-10s %s [%s] ' "$name" "$label" "$( ((yes)) && echo Y/n || echo y/N)")" ans
+      case ${ans,,} in
+        '') break ;;
+        y|yes) yes=1; break ;;
+        n|no) yes=0; break ;;
+      esac
+    done
+    ((yes)) && out+=("$name")
+  done 3< <(jq -r '.items[] | [.name, .label] | @tsv' "$DOTFILES_DIR/allow.json")
+  # 表に無い名前（手で書いたもの）は残す
+  if [[ -r $PROFILE_JSON ]]; then
+    local known; known=$(jq -r '.items[].name' "$DOTFILES_DIR/allow.json")
+    for name in $(jq -r '.allow[]?' "$PROFILE_JSON" 2>/dev/null); do grep -qx "$name" <<<"$known" || out+=("$name"); done
+  fi
+  mkdir -p "$(dirname "$PROFILE_JSON")"
+  if ((${#out[@]})); then
+    printf '%s\n' "${out[@]}" | jq -R . | jq -s '{profile: "work", allow: .}' > "$PROFILE_JSON"
+  else
+    jq -n '{profile: "work", allow: []}' > "$PROFILE_JSON"
+  fi
+  _PROFILE_FILE=$PROFILE_JSON
+  note "職場（使ってよいもの: ${out[*]:-なし}）→ $PROFILE_JSON"
 }
 
 # ---------------------------------------------------------------- ピン（pins/releases.json）
@@ -206,7 +320,7 @@ npm_aged_install() {
 npmrc_cooldown() {
   local rc="$HOME/.npmrc"
   grep -q '^min-release-age=' "$rc" 2>/dev/null && return 0
-  printf '# 公開から 7 日経った版だけ（npm 11.10 から。dotfiles の linux/install.sh が書いた）\nmin-release-age=%s\n' "$COOLDOWN_DAYS" >> "$rc"
+  printf '# 公開から 7 日経った版だけ（npm 11.10 から。dotfiles の linux/core/install.sh が書いた）\nmin-release-age=%s\n' "$COOLDOWN_DAYS" >> "$rc"
   note "~/.npmrc: min-release-age=$COOLDOWN_DAYS"
 }
 

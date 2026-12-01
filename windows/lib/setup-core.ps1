@@ -1,36 +1,46 @@
 ﻿<#
 .SYNOPSIS
-  Windows のセットアップ（PowerShell 7・Windows Terminal・WezTerm・Neovim・winget のアプリ・フォント・キー配置）
+  Windows のセットアップの本体（直接は実行しない。入口は windows/setup-home.ps1 と windows/setup-work.ps1）
 
 .DESCRIPTION
+  入口を職場と自宅で分けているのは、取り違えの事故を防ぐため（職場で自宅のアプリを入れない）。入口が渡す
+  -ProfileName と ~/.config/dotfiles/profile.json が食い違ったら止まる。一覧も別のファイル（packages-home.psd1 /
+  packages-work.psd1）で、職場は自宅の一覧を読まない。
+
   まっさらな Windows でも動くように、Windows PowerShell 5.1 で始めて、PowerShell 7 を入れてから続きを 7 で実行する。
   何度実行してもよい（済んでいるものは飛ばす）。管理者は要らない（-Only capslock-admin だけ管理者）。
 
-    git clone https://github.com/qwaxgo/dotfiles.git $HOME\.dotfiles
-    powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup.ps1                 # 自宅
-    powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup.ps1 -Work           # 職場
-    pwsh -File $HOME\.dotfiles\windows\setup.ps1 -Work -Allow powertoys,kanata,wezterm,nvim     # 許可が出たら
-    pwsh -File $HOME\.dotfiles\windows\setup.ps1 -With creative,games                           # 任意のアプリも
-    pwsh -File $HOME\.dotfiles\windows\setup.ps1 -Only terminal,pwsh                            # 一部だけ
-
-  ステップ（この順）: profile packages fonts links pwsh terminal shortcuts powertoys capslock wezterm nvim wsl
-  更新は windows/update.ps1（7 日待ってから）。キーの一覧: docs/keybindings.md
+  ステップ（この順）: profile packages fonts links pwsh terminal shortcuts ssh powertoys capslock wezterm nvim zed wsl
 #>
 [CmdletBinding()]
 param(
-    # 職場の設定にする（~/.config/dotfiles/profile.json に書く。次からは省略してよい）
-    [switch]$Work,
-    # 自宅に戻す（$HOME と同じ名前は使えないので Personal）
-    [switch]$Personal,
-    # 職場で使ってよいもの: powertoys kanata wezterm nvim lazygit（docs/work-fallbacks.md）
+    # 入口（setup-home.ps1 / setup-work.ps1）が渡す
+    [ValidateSet('Home', 'Work')]
+    [string]$ProfileName,
+    # 職場だけ: 使ってよいもの（項目は allow.json。docs/work-fallbacks.md）
     [string[]]$Allow,
-    # 任意のアプリのグループ: creative games hardware（windows/packages.psd1）
+    # 自宅だけ: 任意のアプリのグループ creative games hardware（windows/packages-home.psd1）
     [string[]]$With,
     [string[]]$Only,
-    [string[]]$Skip
+    [string[]]$Skip,
+    # 職場で、許可（allow）の表を聞かない（今の profile.json のまま）
+    [switch]$NoWizard
 )
 
 $ErrorActionPreference = 'Stop'
+
+# ---------------------------------------------------------------- 入口とプロファイル（5.1 でも読める書き方）
+if (-not $ProfileName) { throw '直接は実行しない: windows\setup-home.ps1（自宅）か windows\setup-work.ps1（職場）から' }
+if ($ProfileName -eq 'Work' -and $With) { throw '職場では -With は使えない（任意のアプリは自宅だけ）' }
+if ($ProfileName -eq 'Home' -and ($Allow -or $NoWizard)) { throw '自宅では -Allow・-NoWizard は使えない（職場だけ）' }
+$profileJson = Join-Path $HOME '.config\dotfiles\profile.json'
+if (Test-Path -LiteralPath $profileJson) {
+    $saved = (Get-Content -LiteralPath $profileJson -Raw -Encoding UTF8 | ConvertFrom-Json).profile
+    if ($saved -and $saved -ne $ProfileName.ToLowerInvariant()) {
+        throw ("この PC は「$saved」として設定してある（$profileJson）。windows\setup-$saved.ps1 を使う。" +
+            '本当に切り替えるときだけ、そのファイルを消してから')
+    }
+}
 
 # ---------------------------------------------------------------- PowerShell 7 で実行し直す（ここは 5.1 でも読める書き方）
 if ($PSVersionTable.PSVersion.Major -lt 7) {
@@ -49,8 +59,8 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
         }
     }
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $PSCommandPath)
-    if ($Work) { $argList += '-Work' }
-    if ($Personal) { $argList += '-Personal' }
+    $argList += '-ProfileName'; $argList += $ProfileName
+    if ($NoWizard) { $argList += '-NoWizard' }
     foreach ($pair in @(@('-Allow', $Allow), @('-With', $With), @('-Only', $Only), @('-Skip', $Skip))) {
         if ($pair[1]) { $argList += $pair[0]; $argList += ($pair[1] -join ',') }
     }
@@ -60,8 +70,10 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 }
 
 # ---------------------------------------------------------------- ここから PowerShell 7
-foreach ($lib in 'common', 'winget', 'fonts', 'terminal', 'keyboard') {
-    . (Join-Path $PSScriptRoot "lib\$lib.ps1")
+# DOTFILES_LOG があれば出力をそこにも書く（windows/sandbox/bootstrap.ps1 が使う。パイプすると winget が落ちることがあるため）
+if ($env:DOTFILES_LOG) { Start-Transcript -LiteralPath $env:DOTFILES_LOG -Append | Out-Null }
+foreach ($lib in 'common', 'winget', 'wezterm', 'fonts', 'terminal', 'keyboard', 'ssh', 'zed') {
+    . (Join-Path $PSScriptRoot "$lib.ps1")
 }
 # 前のステップや winget で入れたアプリ（Neovim など）を、このプロセスからも見えるように
 Update-ProcessPath
@@ -71,26 +83,55 @@ $With = @($With | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Skip = @($Skip | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 
-$AllSteps = 'profile', 'packages', 'fonts', 'links', 'pwsh', 'terminal', 'shortcuts', 'powertoys', 'capslock', 'wezterm', 'nvim', 'wsl'
+$AllSteps = 'profile', 'packages', 'fonts', 'links', 'pwsh', 'terminal', 'shortcuts', 'ssh', 'powertoys', 'capslock', 'wezterm', 'nvim', 'zed', 'wsl'
+
+# 職場: 許可（allow）の表を 1 つずつ聞く（allow.json の順）。Enter は今のまま
+function Read-AllowSheet([string[]]$Current) {
+    $items = (Get-Content -LiteralPath (Join-Path $script:Dotfiles 'allow.json') -Raw -Encoding utf8 | ConvertFrom-Json).items
+    Write-Host ''
+    Write-Host '  職場で許可が出たもの（申請の結果）を答える。y = 許可あり / n = 無し / Enter = 今のまま' -ForegroundColor Cyan
+    Write-Host '  （あとで変えるときは、もう一度 setup-work.ps1 を実行する。聞かずに済ませるなら -NoWizard か -Allow）' -ForegroundColor DarkGray
+    $result = [Collections.Generic.List[string]]::new()
+    foreach ($it in $items) {
+        $now = $Current -contains $it.name
+        $mark = if ($now) { 'Y/n' } else { 'y/N' }
+        while ($true) {
+            $a = (Read-Host ("  {0,-10} {1} [{2}]" -f $it.name, $it.label, $mark)).Trim().ToLowerInvariant()
+            if ($a -eq '') { $yes = $now; break }
+            if ($a -in 'y', 'yes') { $yes = $true; break }
+            if ($a -in 'n', 'no') { $yes = $false; break }
+        }
+        if ($yes) { $result.Add($it.name) }
+    }
+    # 表に無い名前（手で書いたもの）は残す
+    foreach ($c in $Current) { if ($items.name -notcontains $c -and -not $result.Contains($c)) { $result.Add($c) } }
+    $result
+}
 
 function Step-Profile {
     Write-Step 'profile: 自宅 / 職場（~/.config/dotfiles/profile.json）'
     $p = Get-DotfilesProfile
-    if ($Work) { $p.profile = 'work' }
-    if ($Personal) { $p.profile = 'home'; $p.allow = @() }
-    if ($Allow.Count) { $p.allow = @(@($p.allow) + $Allow | Select-Object -Unique) }
+    $p.profile = $ProfileName.ToLowerInvariant()
+    if ($ProfileName -eq 'Home') {
+        $p.allow = @()
+    } elseif ($Allow.Count) {
+        $p.allow = @(@($p.allow) + $Allow | Select-Object -Unique)
+    } elseif ($p.profile -eq 'work' -and -not $NoWizard -and -not [Console]::IsInputRedirected) {
+        $p.allow = @(Read-AllowSheet @($p.allow))
+    }
     Write-JsonFile $script:ProfileJson $p
     $allowText = if ($p.profile -eq 'work') { "（使ってよいもの: $(@($p.allow) -join ', ')）" } else { '' }
     Write-Note "$($p.profile)$allowText"
 }
 
 function Step-Packages {
-    Write-Step 'packages: winget のアプリ（windows/packages.psd1）'
-    $name = if ((Get-DotfilesProfile).profile -eq 'work') { 'Work' } else { 'Home' }
-    Install-WingetPackages @(Get-PackageList $name $With)
+    Write-Step "packages: winget のアプリ（windows/packages-$($ProfileName.ToLowerInvariant()).psd1）"
+    Install-WingetPackages @(Get-PackageList $ProfileName $With)
+    if (Test-Allowed 'wezterm') { Install-WezTerm } else { Write-Note 'WezTerm は飛ばす（職場で wezterm の許可が無い）' }
 }
 
 function Step-Fonts {
+    if (-not (Test-Allowed 'font')) { Write-Note 'fonts: 飛ばす（職場で font の許可が無い。端末は Cascadia Mono）'; return }
     Write-Step 'fonts: HackGen Console NF'
     Install-HackGen
 }
@@ -117,13 +158,13 @@ function Step-Pwsh {
     $target = $PROFILE.CurrentUserCurrentHost
     # 行末にコメントを付けない（{ ... } が 1 行なので、# の後ろの } まで消える）
     $line = '. (Join-Path $HOME ''.dotfiles\windows\profile.ps1'')'
-    $stub = "# dotfiles（windows/setup.ps1 が書いた。中身は ~/.dotfiles/windows/profile.ps1）`n" +
+    $stub = "# dotfiles（windows/setup-*.ps1 が書いた。中身は ~/.dotfiles/windows/profile.ps1）`n" +
         "if (Test-Path (Join-Path `$HOME '.dotfiles\windows\profile.ps1')) { $line }`n"
     if (Test-Path -LiteralPath $target) {
         $current = Get-Content -LiteralPath $target -Raw
         if ($current -eq $stub) { Write-Note "$target（済み）"; return }
-        # 前に setup.ps1 が書いたもの（古い版）は退避せずに書き直す
-        if ($current -notmatch '^﻿?# dotfiles（windows/setup\.ps1 が書いた') {
+        # 前に setup が書いたもの（古い版）は退避せずに書き直す
+        if ($current -notmatch '^﻿?# dotfiles（windows/setup') {
             New-Item -ItemType Directory -Force -Path $script:BackupDir | Out-Null
             Copy-Item -LiteralPath $target -Destination (Join-Path $script:BackupDir 'Microsoft.PowerShell_profile.ps1')
             Write-Note "前のプロファイルは $script:BackupDir に"
@@ -137,6 +178,11 @@ function Step-Pwsh {
 function Step-Terminal {
     Write-Step 'terminal: Windows Terminal（windows/terminal/dotfiles.json）'
     Set-WindowsTerminalSettings
+}
+
+function Step-Ssh {
+    Write-Step 'ssh: WinSCP が Windows の ssh-agent の鍵を使えるように（WinSSH-Pageant）'
+    Set-WinSshPageant
 }
 
 function Step-Shortcuts {
@@ -176,16 +222,22 @@ function Step-Nvim {
     if ($LASTEXITCODE -ne 0) { Write-Warn 'プラグインの導入が終わらなかった: nvim を一度開けば続きが入る' }
 }
 
+function Step-Zed {
+    if (-not (Test-Allowed 'zed')) { return }
+    Write-Step 'zed: AI・自動更新・送信を切る（.config/zed/settings.json）'
+    Set-ZedSettings
+}
+
 function Step-Wsl {
     Write-Step 'wsl: Linux 側'
     $distros = @(Get-WslDistros)
     if (-not $distros.Count) {
-        $d = if ((Get-DotfilesProfile).profile -eq 'work') { 'Ubuntu-24.04' } else { 'FedoraLinux-<版>' }
+        $d = if ($ProfileName -eq 'Work') { 'Ubuntu-24.04' } else { 'FedoraLinux-<版>' }
         Write-Note "WSL のディストリビューションが無い。入れるには: wsl --install -d $d（名前は wsl --list --online。再起動が要ることがある）"
     } else {
         Write-Note "WSL: $($distros -join ', ')"
     }
-    Write-Note 'Linux 側の設定は、WSL の中で: git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles && ~/.dotfiles/linux/install.sh'
+    Write-Note "Linux 側の設定は、WSL の中で: git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles && ~/.dotfiles/linux/install-$($ProfileName.ToLowerInvariant()).sh"
 }
 
 $steps = if ($Only.Count) { $Only } else { $AllSteps | Where-Object { $Skip -notcontains $_ } }

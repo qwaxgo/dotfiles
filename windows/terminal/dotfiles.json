@@ -1,5 +1,5 @@
 {
-  "_comment": "Windows Terminal の settings.json に windows/setup.ps1 が足す設定（ほかの設定はそのまま残す）。キーは WezTerm とそろえてある: docs/keybindings.md",
+  "_comment": "Windows Terminal の settings.json に windows/setup-*.ps1 が足す設定（ほかの設定はそのまま残す）。キーは WezTerm とそろえてある: docs/keybindings.md",
   "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
   "global": {
     "firstWindowPreference": "persistedWindowLayout",

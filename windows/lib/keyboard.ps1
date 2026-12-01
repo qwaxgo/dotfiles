@@ -3,7 +3,7 @@
 # CapsLock は使えるものから順に（どれも同じキー配置になるように）:
 #   1. kanata（.config/kanata/kanata.kbd。Linux と同じ設定）          … 自宅の既定。職場は allow に kanata
 #   2. PowerToys の Keyboard Manager（0.102 からの「単独で押したとき」） … kanata が使えず PowerToys が使えるとき
-#   3. Scancode Map（Windows の標準。CapsLock → Ctrl だけ。管理者）     … setup.ps1 -Only capslock-admin
+#   3. Scancode Map（Windows の標準。CapsLock → Ctrl だけ。管理者）     … setup-*.ps1 -Only capslock-admin
 #   4. Keychron のファームウェア（LCTL_T(KC_ESC)）                      … docs/work-fallbacks.md
 . (Join-Path $PSScriptRoot 'common.ps1')
 
@@ -71,6 +71,18 @@ function Set-PowerToysSettings {
         $s.properties.activation_shortcut = [ordered]@{ win = $true; ctrl = $false; alt = $false; shift = $true; code = 70; key = '' }
     }
     Write-Note 'PowerToys: Find My Mouse を Win+Shift+F に'
+    # 職場: シャドー AI・BYOAI にしないため、AI を使う「高度な貼り付け」（Advanced Paste）を機能ごと止める
+    if ((Get-DotfilesProfile).profile -eq 'work') {
+        $general = Join-Path (Get-PowerToysSettingsDir) 'settings.json'
+        $g = Read-JsonFile $general
+        if (-not $g -or -not $g.ContainsKey('enabled')) {
+            Write-Warn 'PowerToys の設定がまだ無い: PowerToys を一度開いてから setup-work.ps1 -Only powertoys（高度な貼り付けを止める）'
+        } elseif ($g.enabled['AdvancedPaste'] -ne $false) {
+            $g.enabled['AdvancedPaste'] = $false
+            Write-JsonFile $general $g
+            Write-Note 'PowerToys: 高度な貼り付け（AI）を止めた。PowerToys を開き直すと効く'
+        }
+    }
 }
 
 # kanata が使えないときの CapsLock（PowerToys 0.102 以降の Keyboard Manager）。
@@ -107,7 +119,7 @@ function Set-PowerToysCapsLock {
 
 # Windows の標準だけで（管理者・再起動が要る）: CapsLock → 左 Ctrl。単独で Esc にはならない
 function Set-ScancodeCapsLock {
-    if (-not (Test-Admin)) { throw '管理者の PowerShell で実行する（setup.ps1 -Only capslock-admin）' }
+    if (-not (Test-Admin)) { throw '管理者の PowerShell で実行する（setup-*.ps1 -Only capslock-admin）' }
     # ヘッダ 8 バイト、件数 2（割り当て 1 + 終わり）、0x001D（左 Ctrl）← 0x003A（CapsLock）、終わり
     [byte[]]$map = 0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0x1D, 0, 0x3A, 0, 0, 0, 0, 0
     Set-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -Name 'Scancode Map' -Value $map -Type Binary
@@ -120,6 +132,6 @@ function Set-CapsLock {
     } elseif ((Test-Allowed 'powertoys') -and (Test-PowerToysInstalled)) {
         Set-PowerToysCapsLock
     } else {
-        Write-Warn 'CapsLock: kanata も PowerToys も使えない。管理者で setup.ps1 -Only capslock-admin（CapsLock → Ctrl だけ）か、Keychron の設定（docs/work-fallbacks.md）'
+        Write-Warn 'CapsLock: kanata も PowerToys も使えない。管理者で setup-*.ps1 -Only capslock-admin（CapsLock → Ctrl だけ）か、Keychron の設定（docs/work-fallbacks.md）'
     }
 }

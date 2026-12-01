@@ -1,4 +1,4 @@
-﻿# setup.ps1 と update.ps1 が使う共通の関数（PowerShell 7 で読み込む）
+﻿# setup-*.ps1 と update-*.ps1 が使う共通の関数（PowerShell 7 で読み込む）
 Set-StrictMode -Version 3.0
 
 $script:Dotfiles = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
@@ -31,6 +31,12 @@ function Update-ProcessPath {
 function Read-JsonFile([string]$Path) {
     if (-not (Test-Path -LiteralPath $Path)) { return $null }
     Get-Content -LiteralPath $Path -Raw -Encoding utf8 | ConvertFrom-Json -AsHashtable
+}
+
+# JSON の日時（ConvertFrom-Json は ISO 8601 の文字列を DateTime にすることがある）を UTC の DateTime に
+function ConvertTo-UtcDate($Value) {
+    if ($Value -is [datetime]) { return $Value.ToUniversalTime() }
+    [datetime]::Parse([string]$Value, [Globalization.CultureInfo]::InvariantCulture, [Globalization.DateTimeStyles]::RoundtripKind).ToUniversalTime()
 }
 
 function Write-JsonFile([string]$Path, $Data) {
@@ -80,7 +86,7 @@ function Set-Link([string]$Path, [string]$Target) {
             New-Item -ItemType SymbolicLink -Path $Path -Target $Target -ErrorAction Stop | Out-Null
         } catch {
             Copy-Item -LiteralPath $Target -Destination $Path
-            Write-Warn "$Path はコピー（シンボリックリンクには開発者モードが要る）。変えたら setup.ps1 をもう一度"
+            Write-Warn "$Path はコピー（シンボリックリンクには開発者モードが要る）。変えたら setup-*.ps1 をもう一度"
             return
         }
     }
@@ -117,7 +123,7 @@ function Expand-ToNewDir([string]$Zip) {
     $dir
 }
 
-# 入れた版を覚えておく（update.ps1 がピンと比べる）
+# 入れた版を覚えておく（update-*.ps1 がピンと比べる）
 function Get-InstalledPin([string]$Tool) {
     $s = Read-JsonFile (Join-Path $script:StateDir 'installed.json')
     if ($s -and $s.ContainsKey($Tool)) { return $s[$Tool] }

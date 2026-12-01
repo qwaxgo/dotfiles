@@ -1,0 +1,17 @@
+# shellcheck shell=bash disable=SC2034
+# 職場の Linux（Ubuntu LTS の WSL）で入れるパッケージ（apt）。linux/install-work.sh だけが読む。
+# 自宅の一覧（packages-home.sh）とは別のファイル: 職場の入口は自宅の一覧を読まない（取り違えの事故を防ぐ）。
+#
+# 方針: 開発に最低限要る端末とエディタのセットだけ。ほかは許可（allow.json）があるときだけ（install.sh の各ステップ）。
+#       セキュリティと開発の業務に関係ないものは一切入れない。足すときは、迷えば本人に確かめる（docs/work-fallbacks.md）
+# 名前: PKG_<用途>_<OS>。職場は Ubuntu だけ（WORK_OS）
+
+WORK_OS=ubuntu
+
+# スクリプトに要るもの・SSH・シェル・エディタ（vim）
+PKG_BASE_ubuntu=(git curl unzip tar gzip jq openssh-client zsh bat eza zoxide vim locales)
+# 日本語の表示・メッセージ・マニュアル
+PKG_LOCALE_ubuntu=(language-pack-ja fonts-noto-cjk manpages-ja)
+PKG_ZSH=(zsh zoxide eza jq)
+# allow に nvim があるときだけ（step_lazyvim）
+PKG_LAZYVIM_ubuntu=(git gcc make unzip curl ripgrep fd-find fzf nodejs npm python3-pynvim)

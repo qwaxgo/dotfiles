@@ -1,6 +1,6 @@
 ;; kanata（キーの割り当てを変えるソフト）の設定。Windows と Linux（Fedora COSMIC）で同じものを使う。
-;;   Windows: windows/setup.ps1 が入れ、サインイン時に起動する
-;;   Linux:   linux/install.sh のステップ kanata（systemd のユーザーサービス）
+;;   Windows: windows/setup-*.ps1 が入れ、サインイン時に起動する
+;;   Linux:   linux/install-*.sh のステップ kanata（systemd のユーザーサービス）
 ;;
 ;; CapsLock: 単独で押して離すと Esc、押したまま他のキーと使うと Ctrl。
 ;;   Keychron の側で同じ割り当て（LCTL_T(KC_ESC)）にしてあるときは、キーボードが Esc / Ctrl を送ってくるので、

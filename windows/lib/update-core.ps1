@@ -1,23 +1,25 @@
 ﻿<#
 .SYNOPSIS
-  Windows の更新（サプライチェーン対策で、公開から 7 日経ったものだけ）
+  Windows の更新の本体（直接は実行しない。入口は windows/update-home.ps1 と windows/update-work.ps1）
 
 .DESCRIPTION
-    pwsh -File $HOME\.dotfiles\windows\update.ps1             # ふだん
-    pwsh -File $HOME\.dotfiles\windows\update.ps1 -DryRun     # 何が更新されるかだけ
-    pwsh -File $HOME\.dotfiles\windows\update.ps1 -Bump       # ロックも新しくする（自宅で。結果はコミットして push）
+  サプライチェーン対策で、公開から 7 日経ったものだけ。入口が渡す -ProfileName と profile.json が食い違ったら止まる。
 
   ステップ（この順）: pull bump winget fonts kanata wezterm nvim
     pull    dotfiles を git pull（--ff-only。手元に変更があれば飛ばす）
-    bump    -Bump のときだけ: scripts/cooldown.lua bump all（ロックとピンを 7 日前の版に。GitHub API）
-    winget  windows/packages.psd1 のアプリを、新しい版を見てから 7 日経ったら更新（lib/winget.ps1）
+    bump    -Bump のときだけ（自宅だけ）: scripts/cooldown.lua bump all（ロックとピンを 7 日前の版に。GitHub API）
+    winget  windows/packages-<home|work>.psd1 のアプリを、新しい版を見てから 7 日経ったら更新（lib/winget.ps1。
+            職場は allow に winget-client があるときだけ）
     fonts   pins/releases.json の HackGen が入っている版と違えば入れ直す
     kanata  同じく kanata（入れているときだけ）
-    wezterm プラグインを plugins-lock.json の版に
+    wezterm 本体（nightly を初めて見てから 7 日経ったら。lib/wezterm.ps1）とプラグインを plugins-lock.json の版に
     nvim    LazyVim のプラグインを lazy-lock.json の版に（:Lazy update は使わない）
 #>
 [CmdletBinding()]
 param(
+    # 入口（update-home.ps1 / update-work.ps1）が渡す
+    [ValidateSet('Home', 'Work')]
+    [string]$ProfileName,
     [switch]$DryRun,
     [switch]$Bump,
     [string[]]$Only,
@@ -26,8 +28,17 @@ param(
 
 $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7（pwsh）で実行する' }
-foreach ($lib in 'common', 'winget', 'fonts', 'keyboard') {
-    . (Join-Path $PSScriptRoot "lib\$lib.ps1")
+if (-not $ProfileName) { throw '直接は実行しない: windows\update-home.ps1（自宅）か windows\update-work.ps1（職場）から' }
+if ($ProfileName -eq 'Work' -and $Bump) { throw '職場では -Bump は使えない（ロックは自宅で新しくして push する）' }
+foreach ($lib in 'common', 'winget', 'wezterm', 'fonts', 'keyboard') {
+    . (Join-Path $PSScriptRoot "$lib.ps1")
+}
+if (-not (Test-Path -LiteralPath $script:ProfileJson)) {
+    throw "まだセットアップしていない（$script:ProfileJson が無い）: 先に windows\setup-$($ProfileName.ToLowerInvariant()).ps1"
+}
+$saved = (Get-DotfilesProfile).profile
+if ($saved -ne $ProfileName.ToLowerInvariant()) {
+    throw "この PC は「$saved」として設定してある。windows\update-$saved.ps1 を使う"
 }
 Update-ProcessPath
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
@@ -53,11 +64,16 @@ function Step-Bump {
 }
 
 function Step-Winget {
+    if (-not (Test-Allowed 'winget-client')) {
+        # 7 日待ちの判定に Microsoft.WinGet.Client（PSGallery）が要る。職場は許可制
+        Write-Note 'winget: 飛ばす（職場で winget-client の許可が無い。winget のアプリの更新は手で）'
+        return
+    }
     Write-Step 'winget: 新しい版を見てから 7 日経ったものだけ更新'
-    $name = if ((Get-DotfilesProfile).profile -eq 'work') { 'Work' } else { 'Home' }
-    $data = Import-PowerShellDataFile (Join-Path $script:Dotfiles 'windows\packages.psd1')
+    $data = Get-PackageData $ProfileName
     # 任意のグループも、入っているものは更新する（入っていないものは何もしない）
-    $ids = @(Get-PackageList $name $data.Optional)
+    $optional = if ($data.ContainsKey('Optional')) { $data.Optional } else { @() }
+    $ids = @(Get-PackageList $ProfileName $optional)
     Update-WingetPackagesWithCooldown $ids -DryRun:$DryRun
     # starship の custom.winget（プロンプトの 📦）: 待っている更新の数
     $seen = Read-JsonFile $script:WingetSeen
@@ -67,11 +83,12 @@ function Step-Winget {
 }
 
 function Step-Fonts {
+    if (-not (Test-Allowed 'font')) { return }
     $pin = Get-ReleasePin 'hackgen'
     $have = Get-InstalledPin 'hackgen'
     if ($have -eq $pin.tag) { Write-Note "HackGen $have（そのまま）"; return }
     if (-not $have) {
-        # 記録が無い（手で入れた・setup.ps1 より前から入っていた）: 入っていれば今の版として記録するだけ
+        # 記録が無い（手で入れた・setup-*.ps1 より前から入っていた）: 入っていれば今の版として記録するだけ
         if (-not $DryRun) { Install-HackGen }
         return
     }
@@ -90,7 +107,8 @@ function Step-Kanata {
 
 function Step-WezTerm {
     if (-not (Test-Allowed 'wezterm')) { return }
-    Write-Step 'wezterm: プラグインをロックの版に'
+    Write-Step 'wezterm: 本体（見てから 7 日経った nightly）とプラグイン（ロックの版）'
+    Update-WezTermWithCooldown -DryRun:$DryRun
     if ($DryRun) { Invoke-Cooldown @('status'); return }
     Invoke-Cooldown @('apply-wezterm')
 }

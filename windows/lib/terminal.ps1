@@ -39,6 +39,10 @@ function Set-WindowsTerminalSettings([string]$Path) {
     # 閉じたときのタブ・ペインを次に開いたとき戻す（WezTerm の harbor が使えない職場でも、近いことができる）
     foreach ($k in $frag.global.Keys) { $s[$k] = $frag.global[$k] }
     foreach ($k in $frag.defaults.Keys) { $s.profiles.defaults[$k] = $frag.defaults[$k] }
+    # HackGen が無い（職場で font の許可が無い）ときは Windows 標準の Cascadia Mono（見つからないという警告を出さない）
+    if ((Get-Command Test-HackGenInstalled -ErrorAction SilentlyContinue) -and -not (Test-HackGenInstalled)) {
+        $s.profiles.defaults['font'] = [ordered]@{ face = 'Cascadia Mono'; size = $frag.defaults.font.size }
+    }
 
     foreach ($p in $s.profiles.list) {
         if ($frag.hide -contains $p.name) { $p.hidden = $true }
