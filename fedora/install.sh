@@ -219,9 +219,33 @@ step_docker() {
 }
 
 # ---------------------------------------------------------------------------
+# VS Code の拡張機能（Todo Tree）が使う ripgrep を、WSL の VS Code でも既定で使えるようにする。
+# Todo Tree は VS Code 同梱の rg を node_modules/vscode-ripgrep か @vscode/ripgrep で探すが、今の VS Code には
+# 無く（@vscode/ripgrep-universal）"Failed to find vscode-ripgrep" になる。Windows のユーザー設定の
+# todo-tree.ripgrep.ripgrep（Windows の rg.exe）はリモートにも効くので、WSL のマシン設定（ユーザー設定より
+# 優先）で dnf の rg を指す。開発コンテナは各リポジトリの devcontainer.json の settings で /usr/bin/rg を指す
+VSCODE_RG_SETTINGS='{"todo-tree.ripgrep.ripgrep": "/usr/bin/rg"}'
+vscode_ripgrep() {
+  is_wsl || return 0
+  pkg ripgrep jq
+  local f="$HOME/.vscode-server/data/Machine/settings.json" tmp
+  mkdir -p "$(dirname "$f")"
+  [[ -s $f ]] || echo '{}' > "$f"
+  tmp=$(mktemp)
+  # VS Code が書いた settings.json にはコメントがあることがある（jq は読めない）
+  if jq --argjson add "$VSCODE_RG_SETTINGS" '. + $add' "$f" > "$tmp" 2>/dev/null; then
+    if cmp -s "$tmp" "$f"; then rm -f "$tmp"; else mv "$tmp" "$f"; fi
+    note "VS Code（WSL）: todo-tree.ripgrep.ripgrep = /usr/bin/rg（$f）"
+  else
+    rm -f "$tmp"
+    warn "$f を読めない（コメント入り?）: 手で $VSCODE_RG_SETTINGS を足す"
+  fi
+}
+
+# ---------------------------------------------------------------------------
 # 開発コンテナを VS Code なしで（LazyVim で）使う: 公式の devcontainer CLI と devc（.local/bin/devc）
 step_devc() {
-  log "devc: devcontainer CLI（@devcontainers/cli）と devc（開発コンテナの中で LazyVim）"
+  log "devc: devcontainer CLI（@devcontainers/cli）、devc（開発コンテナの中で LazyVim）、VS Code の ripgrep"
   pkg nodejs npm jq
   # npm のグローバルの置き場所は ~/.local（ステップ ai と同じ。sudo なし）
   [[ $(npm config get prefix) == "$HOME/.local" ]] || npm config set prefix "$HOME/.local"
@@ -232,6 +256,7 @@ step_devc() {
   fi
   have devcontainer || warn "devcontainer CLI が入らなかった"
   link_one .local/bin/devc
+  vscode_ripgrep
   note "リポジトリの中で devc（nvim）、devc sh、devc rebuild。VS Code と同じコンテナを使う（docs/usage.md）"
 }
 
