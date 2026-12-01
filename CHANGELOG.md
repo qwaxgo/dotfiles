@@ -4,7 +4,21 @@ dotfiles の変更の記録（Claude の作業もここに書く）。新しい�
 
 ## 2026-12-01（4）
 
-- `windows/setup.ps1` をこの PC で実行して見つけた問題を直した:
+- **入口を自宅用と職場用で分けた**（取り違えの事故を防ぐ）: Windows は `windows/setup-home.ps1` / `setup-work.ps1`・
+  `update-home.ps1` / `update-work.ps1`、本体は `windows/lib/setup-core.ps1` / `update-core.ps1`（旧 `setup.ps1` / `update.ps1`。
+  直接は実行できない）。Linux は `linux/install-home.sh` / `install-work.sh`・`update-home.sh` / `update-work.sh`、本体は
+  `linux/core/`（旧 `linux/install.sh` / `update.sh`）。`-Work` / `-Personal` と `DOTFILES_PROFILE` は廃止。入口と
+  `profile.json` が食い違ったら止まる。`-With`・`-Bump` は自宅だけ、`-Allow`・`-NoWizard` は職場だけ
+- アプリの一覧もファイルを分けた: `windows/packages-home.psd1` / `packages-work.psd1`（旧 `packages.psd1`）、
+  `linux/packages-home.sh` / `packages-work.sh`。職場の入口は自宅の一覧を読まない。職場の Linux は Ubuntu だけ
+- 職場の Neovim は `nvim`（本体）と `lazyvim`（LazyVim とプラグイン）の両方の許可が要る（片方でも無ければ入れない）。
+  devc は `nvim`・`lazyvim`・`rancher` の全部。psd1 の Allow に配列を書くと全部の許可が要る
+- 職場の次の候補として Zed（許可 `zed`）。`.config/zed/settings.json` と `windows/lib/zed.ps1`（ステップ `zed`）で AI・
+  自動更新・利用状況の送信を切る。Zoom（許可 `zoom`）、HackGen（`font`）、Microsoft.WinGet.Client（`winget-client`）も許可制に
+- 職場の PowerToys は AI を使う「高度な貼り付け」を止める（シャドー AI・BYOAI にしない）
+- `linux/lib.sh`: profile.json が無いときは入口（`DOTFILES_ENTRY`）で判断する（職場の入口を自宅＝全部許可と扱わない）
+- CLAUDE.md・README・docs: 新しい入口の名前と、職場の機密を書かない・許可の答えはローカルだけ・シャドー IT/AI/BYOAI の決まり
+- `windows/setup.ps1`（今の setup-home.ps1）をこの PC で実行して見つけた問題を直した:
   - `$PROFILE` に書く 1 行の行末コメントが閉じ括弧 `}` まで消し、プロファイルが読まれなかった。コメントを外し、
     前に setup.ps1 が書いた古い中身は退避せずに書き直すようにした
   - 実行ポリシー: Process スコープが優先されて `Set-ExecutionPolicy` が例外になる → 結果（CurrentUser が RemoteSigned か）で判断
@@ -13,6 +27,26 @@ dotfiles の変更の記録（Claude の作業もここに書く）。新しい�
 - `windows/lib/winget.ps1`: `winget install` を別のプロセスで動かして待つ（直接呼ぶと、出力をパイプしているときに
   呼んだ側の PowerShell ごと終わることがあった）。ログは一時フォルダに置き、最後の数行だけ出す
 - `windows/profile.ps1`: PSReadLine の予測の表示は、出力をリダイレクトしていないときだけ有効にする（`pwsh -Command` で例外になった）
+- WezTerm（Windows）を winget（`wez.wezterm.nightly`）で入れるのをやめ、GitHub の nightly の zip を sha256 を確かめて
+  `%LOCALAPPDATA%\Programs\WezTerm` に入れる `windows/lib/wezterm.ps1` を追加（winget の manifest はどの版も同じ URL を指し、
+  nightly が差し替わるとハッシュが合わず入らない）。更新は、初めて見たビルドを取っておいて 7 日後に入れる（`update.ps1` の wezterm）
+- `windows/lib/winget.ps1`: ほかのインストールが動いている（0x8A150102）ときは 60 秒待って 3 回までやり直す。
+  1 つの導入が 20 分で終わらなければ打ち切って次へ（サンドボックスで Microsoft.365Copilot が止まった）
+- `windows/lib/common.ps1`: JSON の日時を読む `ConvertTo-UtcDate`（ConvertFrom-Json が DateTime にした値を、日本語の
+  カルチャの `[datetime]::Parse` で読み違えないように）。winget の 7 日待ちもこれで読む
+- 職場版を最低限に: winget は端末・シェル・エディタのセットだけ（7-Zip・Everything は自宅だけの `tools` に）、
+  GitHub CLI（`github`）・Rancher Desktop（`rancher`）・win32yank（`nvim`）は許可制。Ubuntu の apt も最低限にし、
+  LazyVim に要るものは `nvim`、lazygit は `lazygit`、Claude Code・Codex は `claude`・`codex`、devc は `nvim` と `rancher` の
+  両方の許可があるときだけ。Docker Engine は職場では入れない（Rancher Desktop の WSL 統合）
+- winget の一覧から Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive・Copilot・Windows App）を外した（会社が管理）
+- WinSCP と WinSSH-Pageant（NathanBeals.WinSSH-Pageant）を自宅・職場の両方に追加。`windows/lib/ssh.ps1` と setup.ps1 の
+  `ssh` ステップが、サインイン時の起動と Windows の ssh-agent サービスを確かめる（WinSCP が Windows の ssh-agent の鍵を使える）
+- 許可の表 `allow.json` と、職場で実行したときに 1 つずつ聞くウィザード（`setup.ps1` の profile、`linux/install.sh` の初め。
+  `-NoWizard` / `DOTFILES_NO_WIZARD=1` で聞かない）
+- `linux/lib.sh`: WSL で Linux 側に profile.json が無ければ Windows 側のものを読む（これまで Ubuntu は常に自宅扱いだった）。
+  jq が無くても読める
+- `windows/sandbox/`: setup.ps1 を Windows サンドボックス（まっさらな Windows）で通しで試す `run.ps1`。setup.ps1 は
+  環境変数 `DOTFILES_LOG` があれば出力をそこにも書く。`-Allow` が `System.Object[]` という文字列で渡っていたのを直した
 
 ## 2026-12-01（3）
 

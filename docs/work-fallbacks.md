@@ -1,24 +1,57 @@
 # 職場で許可が出なかったときの代わり
 
-職場（Windows Terminal + Ubuntu の WSL）では、開発が本格的に始まるときに、PowerToys などをまとめて申請する。
-通らなかったものは、Windows・Ubuntu の標準と VS Code で近いことをする。
+職場（Windows Terminal + Ubuntu の WSL）では、**開発に最低限要る端末とエディタのセットだけ**を入れる。
+ほかは申請して許可が出たものだけ。通らなかったものは、Windows・Ubuntu の標準と VS Code で近いことをする。
+セキュリティと開発の業務に関係ないものは一切入れない（連絡は会社の Teams なので Discord・Slack も入れない）。
+Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive など）は会社が管理しているので、スクリプトでは扱わない。
+シャドー IT・シャドー AI・BYOAI にしない: 許可の無いものは入れず、入れたものでも AI の機能・自動更新・利用状況の送信は切る
+（PowerToys の「高度な貼り付け」、Zed の AI）。AI のツール（Claude Code・Codex）は選定と申請しだい。
+入れるものを足すとき（winget・apt・npm）は、迷えば本人に確かめてから。
 
-使ってよいものは `~/.config/dotfiles/profile.json` に書く（`windows/setup.ps1 -Work -Allow ...` が書く。
-WezTerm と Linux のスクリプトも同じファイルを読む）:
+入口は自宅と別のファイル（`windows/setup-work.ps1`・`update-work.ps1`、`linux/install-work.sh`・`update-work.sh`）。
+一覧も別（`windows/packages-work.psd1`、`linux/packages-work.sh`）で、職場の入口は自宅の一覧を読まない。
+このリポジトリは自分の設定なので、職場の機密（会社名・社内の URL やホスト名・申請の中身）は書かない。
+許可の答えは各 PC の `profile.json` だけに置き、新しくセットアップするたびにその場で確かめる。
+
+## 職場で必ず入れるもの
+
+- Windows（winget）: PowerShell 7・Windows Terminal・WSL・Git for Windows・Starship・zoxide・fzf・eza・bat・ripgrep・fd、
+  WinSCP・WinSSH-Pageant（WinSCP が Windows の ssh-agent の鍵を使う。自宅も同じ）
+- Ubuntu（apt）: スクリプトに要るもの（git・curl・unzip・tar・gzip・jq）、openssh-client、zsh・bat・eza・zoxide・vim、
+  日本語（locales・language-pack-ja・fonts-noto-cjk・manpages-ja）。GitHub のリリースから starship・antidote・wsl2-ssh-agent
+- 入れないもの: 7-Zip・Everything・Docker Engine・Docker Desktop（有償化したので、コンテナは Rancher Desktop）・
+  Discord・Slack・そのほか業務に関係ないもの
+
+## 許可（allow）
+
+`windows/setup-work.ps1` は最初に、許可の表（[allow.json](../allow.json)）を 1 つずつ聞いて
+`~/.config/dotfiles/profile.json` に書く（Enter は今のまま。聞かないときは `-NoWizard`、まとめて足すなら `-Allow a,b`）:
 
 ```json
-{ "profile": "work", "allow": ["powertoys", "kanata", "wezterm", "nvim", "lazygit"] }
+{ "profile": "work", "allow": ["nvim", "lazyvim", "wezterm", "rancher"] }
 ```
 
-許可が出たら `pwsh -File ~\.dotfiles\windows\setup.ps1 -Work -Allow powertoys,kanata` のように足して、もう一度実行する。
+Ubuntu（WSL）の `linux/install-work.sh` は、Windows 側のこのファイルを読む（Linux 側に無ければ）。Windows 側に無いときは
+同じ表を聞いて Linux 側に書く（`DOTFILES_NO_WIZARD=1` で聞かない。ファイルが無く聞かないときは何も許可しない）。
+WezTerm も同じファイルを読む。許可が変わったら、もう一度 `setup-work.ps1`（または `-Only profile`）を実行する。
 
-| 申請するもの | allow の名前 | 通らなかったときの代わり |
-|---|---|---|
-| WezTerm | `wezterm` | Windows Terminal（setup.ps1 が配色・フォント・キーをそろえる。[keybindings.md](keybindings.md)）。セッションの保存は Windows Terminal の「前のタブを戻す」（設定済み）。ワークスペースは無い |
-| Neovim | `nvim` | VS Code（`windows/vscode/keybindings.json` を足すと Ctrl+h/j/k/l・Alt+h/j/k/l・Alt+Shift+-/= が同じ）。Vim の操作がよければ拡張機能 Vim。Ubuntu の中は標準の `vim` |
-| lazygit | `lazygit` | VS Code のソース管理、`git` |
-| PowerToys | `powertoys` | 下の表 |
-| kanata | `kanata` | 下の「CapsLock」 |
+| 申請するもの | allow の名前 | 入るもの | 通らなかったときの代わり |
+|---|---|---|---|
+| HackGen | `font` | HackGen Console NF（GitHub の公式リリース） | Windows 標準の Cascadia Mono（setup-work.ps1 が Windows Terminal に設定。アイコンは文字化けする） |
+| Neovim 本体 | `nvim` | Neovim・win32yank（Windows）、Neovim（Ubuntu）。`lazyvim` と**両方**通ったときだけ入る | 下の Zed、VS Code |
+| LazyVim とプラグイン | `lazyvim` | LazyVim と `lazy-lock.json` のプラグイン、Ubuntu では gcc・make・nodejs・npm・ripgrep・fd・fzf・python3-pynvim。`nvim` と**両方**通ったときだけ | 片方でも通らなければ Neovim はあきらめる → Zed（`zed`）か VS Code（`windows/vscode/keybindings.json` を足すと Ctrl+h/j/k/l・Alt+h/j/k/l・Alt+Shift+-/= が同じ）。Vim の操作がよければ拡張機能 Vim。Ubuntu の中は標準の `vim` |
+| WezTerm | `wezterm` | WezTerm（GitHub の公式リリース） | Windows Terminal（setup-work.ps1 が配色・フォント・キーをそろえる。[keybindings.md](keybindings.md)）。セッションの保存は Windows Terminal の「前のタブを戻す」（設定済み）。ワークスペースは無い |
+| lazygit | `lazygit` | lazygit（Windows・Ubuntu） | VS Code のソース管理、`git` |
+| PowerToys | `powertoys` | PowerToys | 下の表 |
+| kanata | `kanata` | kanata | 下の「CapsLock」 |
+| GitHub CLI | `github` | gh（GitHub の SaaS 申請が通ったら） | ブラウザで GitHub |
+| Rancher Desktop | `rancher` | Rancher Desktop（Windows）。WSL 統合を ON にすると Ubuntu で docker が使える | VS Code の Dev Containers も使えない。Docker Hub を使うときは別に SaaS 申請 |
+| Claude Code | `claude` | Claude Code（Ubuntu。SaaS） | 入れない（選定と申請しだい） |
+| Codex CLI | `codex` | Codex CLI（Ubuntu。npm。SaaS） | 入れない（選定と申請しだい） |
+| Zed | `zed` | Zed（winget）。Neovim が通らなかったときの次の候補。AI（`disable_ai`・agent・編集の予測）・自動更新・利用状況の送信を切った設定を入れる（`.config/zed/settings.json`） | VS Code |
+| Zoom | `zoom` | Zoom（申請や相手しだい） | 会社の Teams |
+| Microsoft.WinGet.Client | `winget-client` | PowerShell のモジュール（PowerShell Gallery）。`update-work.ps1` の winget の 7 日待ちに使う | winget の更新は手で（`winget upgrade`。7 日待ちは自分で） |
+| （`nvim`・`lazyvim`・`rancher` の全部） | | devcontainer CLI・devc（開発コンテナの中で LazyVim） | VS Code の Dev Containers |
 
 ## PowerToys の機能ごと
 
@@ -41,7 +74,7 @@ WezTerm と Linux のスクリプトも同じファイルを読む）:
 2. **PowerToys の Keyboard Manager**（allow に `powertoys`。0.102 から）: CapsLock → Ctrl と、
    「単独で押したとき」（alone）→ Esc の 2 つの割り当て。**未検証**（同じキーに両方を付けたときの動き）。
    効かなければ Keyboard Manager の画面で、CapsLock の行の「Condition」を確かめる
-3. **Scancode Map**（Windows の標準。管理者と再起動が要る）: `pwsh -File ~\.dotfiles\windows\setup.ps1 -Only capslock-admin` を
+3. **Scancode Map**（Windows の標準。管理者と再起動が要る）: `pwsh -File ~\.dotfiles\windows\setup-work.ps1 -Only capslock-admin` を
    管理者の PowerShell で。CapsLock → Ctrl だけ（単独で Esc にはならない。Esc は Ctrl+[ で代わりになる）
 4. **Keychron のファームウェア**: Keychron Launcher（ブラウザ。https://launcher.keychron.com）か VIA で、
    CapsLock のキーを `Any` → `LCTL_T(KC_ESC)`（Mod-Tap: 押したままで左 Ctrl、単独で Esc）。設定はキーボードの中に
@@ -53,4 +86,4 @@ kanata には CapsLock が来ない。内蔵キーボードの CapsLock だけ�
 ## Ubuntu（WSL）の中
 
 WSL の中には GUI のキーの設定は無い（キーは Windows 側で変わる）。zsh・Neovim の設定は自宅と同じで、
-版は 7 日待ち（`linux/install.sh`、`linux/update.sh`）。Neovim が使えないときは標準の `vim` を使う。
+版は 7 日待ち（`linux/install-work.sh`、`linux/update-work.sh`）。Neovim が使えないときは標準の `vim` を使う。

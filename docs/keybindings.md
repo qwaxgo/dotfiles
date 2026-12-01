@@ -87,12 +87,12 @@ Neovim が動いているかを判断できないため。Neovim の中のウィ
 | Win+Shift+/ | ショートカット ガイド | |
 
 WezTerm の起動先（`WezTerm - PowerShell`、`WezTerm - <WSL のディストロ>`）はスタートメニューに入るので、
-PowerToys Run・コマンド パレット・Windows の検索から名前で開ける（`setup.ps1` のステップ `shortcuts`）。
+PowerToys Run・コマンド パレット・Windows の検索から名前で開ける（`setup-*.ps1` のステップ `shortcuts`）。
 
 ## COSMIC（USB SSD の Fedora）
 
 COSMIC の既定のキーは Super＋… と Alt+Tab・Alt+F4 だけなので、WezTerm・Neovim とはぶつからない。
-変えたのは Super+T（端末）を WezTerm にしたことだけ（`linux/install.sh` のステップ `cosmic`）。
+変えたのは Super+T（端末）を WezTerm にしたことだけ（`linux/install-home.sh` のステップ `cosmic`）。
 日本語入力は fcitx5 で Alt+`（既定の Ctrl+Space は Leader とぶつかるので外した）。
 
 ## CapsLock

@@ -59,7 +59,31 @@ Windows（この PC: Windows 11、PowerShell 7、WezTerm nightly、PowerToys 0.1
   - `$PROFILE` の 1 行の行末に `# dotfiles` を付けていたため `}` がコメントになり、プロファイルが読まれていなかった
   - 実行ポリシーは Process スコープが優先されるので `Set-ExecutionPolicy -Scope CurrentUser` が例外を投げる（設定自体はされる）
 
+## 職場版を分けた（同じ日の後半）
+
+- Windows サンドボックスで setup（当時 `setup.ps1 -Work`）を通した結果:
+  - winget の導入が終わらずに止まる → 20 分で打ち切り、0x8A150102（ほかのインストール中。MSI 1618）は 60 秒待って 3 回まで
+  - WezTerm の winget（nightly）は manifest が同じ URL を指すためハッシュが合わない → GitHub の zip を直接（`lib/wezterm.ps1`）
+  - PowerToys が 1618、Microsoft.365Copilot が止まった（365 系はその後、一覧から外した）
+  - 2 回目のサンドボックスでは bootstrap が始まらなかった（bootstrap.log ができない）。原因は未調査
+- 本人の決めたこと:
+  - 職場は開発に最低限要る端末とエディタのセットだけ。業務に関係ないものは入れない（Discord・Slack も。Teams がある）。
+    Zoom は申請や相手しだい。Microsoft 365 と Microsoft のアプリ（VS Code 以外）は会社の管理なので外す
+  - Claude Code・Codex は選定と申請しだい。GitHub CLI は GitHub の SaaS 申請が通ったら。Docker Hub は使うとき SaaS 申請、
+    コンテナは Rancher Desktop。シャドー IT・シャドー AI・BYOAI にしない
+  - WinSCP と WinSSH-Pageant（NathanBeals）は自宅・職場の両方
+  - インシデント防止のため、入口と一覧を自宅用と職場用で分ける（本体は共通）
+  - Neovim は本体と LazyVim の両方の許可が要り、片方でも通らなければあきらめる。次の候補は Zed（AI を切る）
+  - HackGen と Microsoft.WinGet.Client も許可制
+  - リポジトリには職場の機密を書かない。許可の答えは新しくセットアップするたびにローカルで確かめるだけ
+- 職場に入れるソフトの一覧（提供元・ライセンス・理由・SaaS かどうか）は、Git に入れず OneDrive に置いた
+
 ## 続き
 
+- （済み）サンドボックスで `setup-work.ps1 -Allow nvim,lazyvim,wezterm` を通しで: 終了コード 0、23.5 分。1 回目は
+  `run.ps1` が `-Allow` を `System.Object[]` にして渡していた（直した）。サンドボックスには OpenSSH クライアントが無く
+  ssh ステップが警告を出す（サンドボックスだけのこと）
+- Zed の設定のキー、WinSCP から鍵が見えるか、PowerToys の高度な貼り付けを止められるかを実機で
+
 - docs/fedora-plan.md の「2026-12-01（3）で足したもの」の未検証を潰す（特に WezTerm の GUI でのペイン移動、Ubuntu、COSMIC）
-- 7 日後に `update.ps1` で winget の更新が実際に走るか
+- 7 日後に `update-home.ps1` で winget の更新が実際に走るか

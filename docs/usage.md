@@ -1,7 +1,8 @@
 # セットアップ手順（usage）
 
 この dotfiles で Fedora を整える手順。WSL の Fedora と、USB SSD に入れたネイティブの Fedora の両方で、
-同じ `linux/install.sh`（前の `fedora/install.sh` も同じものを呼ぶ）を使う。職場の Ubuntu（WSL）も同じスクリプト（1b）。Windows 側は [windows.md](windows.md)。なぜそうしたかは [fedora-plan.md](fedora-plan.md)。
+同じ `linux/install-home.sh`（前の `fedora/install.sh` も同じものを呼ぶ）を使う。職場の Ubuntu（WSL）は別の入口
+`linux/install-work.sh`（本体の `linux/core/` は同じ。1b）。Windows 側は [windows.md](windows.md)。なぜそうしたかは [fedora-plan.md](fedora-plan.md)。
 
 - ディストロ（WSL の Fedora、または Fedora 本体）は先に自分で入れておく
 - スクリプトは自分のユーザーで実行する（root では動かない。必要な所だけ `sudo` のパスワードを聞く）
@@ -36,7 +37,7 @@ VS Code もつなぎ直すと、開発コンテナに転送されるのが wsl2-
 ```bash
 sudo dnf install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
-MIGRATE_FROM=archlinux ~/.dotfiles/linux/install.sh
+MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh
 ```
 
 `MIGRATE_FROM` は旧ディストロの名前（`wsl.exe -l -v` で確かめる）。初めての PC なら付けない。
@@ -64,17 +65,23 @@ ssh-agent に入れる（登録済みの鍵は飛ばす）。
 
 ## 1b. 職場の Ubuntu LTS（WSL）
 
-Windows 側を先に（[windows.md](windows.md) の `setup.ps1 -Work`）。WSL に Ubuntu を入れて、ユーザーを作ってから、Ubuntu の中で:
+Windows 側を先に（[windows.md](windows.md) の `setup-work.ps1`）。WSL に Ubuntu を入れて、ユーザーを作ってから、Ubuntu の中で:
 
 ```bash
 sudo apt install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
-~/.dotfiles/linux/install.sh
+~/.dotfiles/linux/install-work.sh
 ```
 
 Fedora と同じステップ（パッケージは apt。Neovim・starship・lazygit は `pins/releases.json` のリリースを入れる。
 Ubuntu の fd・bat は名前が違うので `~/.local/bin` に `fd`・`bat` を作る）。端末は Windows Terminal（WezTerm の許可が
-出たら WezTerm の WSL ドメイン）。更新は `~/.dotfiles/linux/update.sh`。
+出たら WezTerm の WSL ドメイン）。更新は `~/.dotfiles/linux/update-work.sh`。
+
+許可（allow）は、Windows 側の `setup-work.ps1` が書いた `profile.json` を読む。職場では最低限のもの（`linux/packages-work.sh`。
+自宅の一覧は読まない）だけ入れ、Neovim と LazyVim は `nvim` と `lazyvim` の両方の許可があるときだけ、lazygit・Claude Code・
+Codex は許可があるときだけ、devc は `nvim`・`lazyvim`・`rancher` の全部があるときだけ。Docker Engine は入れない（コンテナは
+Rancher Desktop の WSL 統合）。詳しくは [work-fallbacks.md](work-fallbacks.md)。Windows 側に `profile.json` が無いときは
+`install-work.sh` が許可の表を聞く。この PC が自宅として設定してあると（`profile.json` が home）、`install-work.sh` は止まる。
 
 ## 2. ネイティブの Fedora（USB SSD: 起動用 500GB / データ用 1TB）
 
@@ -92,7 +99,7 @@ Ubuntu の fd・bat は名前が違うので `~/.local/bin` に `fd`・`bat` を
 ```bash
 sudo dnf install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
-~/.dotfiles/linux/install.sh        # 終わったら再起動（入力メソッドと kanata のグループのため）
+~/.dotfiles/linux/install-home.sh   # 終わったら再起動（入力メソッドと kanata のグループのため）
 ~/.dotfiles/fedora/portable-usb.sh   # ほかの PC でも起動できるように
 ```
 
@@ -117,8 +124,8 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 ## 3. ステップと環境変数
 
 ```bash
-~/.dotfiles/linux/install.sh                # このマシンに要るステップを全部
-~/.dotfiles/linux/install.sh zsh link       # 指定したステップだけ
+~/.dotfiles/linux/install-home.sh                # このマシンに要るステップを全部（職場は install-work.sh）
+~/.dotfiles/linux/install-home.sh zsh link       # 指定したステップだけ
 ```
 
 | ステップ | 内容 | WSL | ネイティブ |
@@ -132,7 +139,7 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
 | `docker` | Docker Engine（既に使えれば飛ばす）。WSL では Windows 側の認証ヘルパーを使わない `~/.docker/config.json` | ○ | ○ |
 | `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5）。WSL では VS Code の Todo Tree が dnf の rg を使う設定 | ○ | ○ |
-| `windows` | Windows 側: ssh-agent サービス（フォント・win32yank・PowerShell 7 は Windows の `setup.ps1`。無ければ知らせる） | ○ | |
+| `windows` | Windows 側: ssh-agent サービス（フォント・win32yank・PowerShell 7 は Windows の `setup-*.ps1`。無ければ知らせる） | ○ | |
 | `migrate` | 旧ディストロから設定（`MIGRATE_FROM` があるときだけ） | ○ | |
 | `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
 | `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継。PowerShell 7 で動かす） | ○ | |
@@ -226,7 +233,7 @@ WSL・systemd・デスクトップに関わらないステップだけを、使�
 docker run --rm -it -v ~/src/dotfiles:/dotfiles:ro fedora:43 bash -c '
   dnf install -y sudo && useradd -m -G wheel tester &&
   echo "tester ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/tester &&
-  su - tester -c "/dotfiles/linux/install.sh base locale zsh link lazyvim ai"'
+  su - tester -c "/dotfiles/linux/install-home.sh base locale zsh link lazyvim ai"'
 ```
 
 コンテナの中は WSL ではなく「ネイティブ」と判定される（`/.dockerenv` を見る）。読み取り専用で

@@ -6,14 +6,18 @@ WSL のドメイン、セッションの保存）、Claude Code と Codex（切�
 
 プラグインとツールは**公開から 7 日経った版だけ**を使う（サプライチェーン対策。[docs/cooldown.md](docs/cooldown.md)）。
 
+**入口は自宅用と職場用で別のファイル**（取り違えの事故を防ぐ）。設定は原則同じだが、職場用は開発に最低限要る端末と
+エディタのセットと、申請して許可が出たものだけを入れる（[docs/work-fallbacks.md](docs/work-fallbacks.md)）。
+このリポジトリは自分の設定なので、職場の機密（会社名・社内の URL・申請の中身など）は書かない。
+
 ## Windows
 
 ```powershell
 winget install --exact --id Git.Git --source winget
 git clone https://github.com/qwaxgo/dotfiles.git $HOME\.dotfiles
-powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup.ps1          # 自宅
-powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup.ps1 -Work    # 職場
-pwsh -File $HOME\.dotfiles\windows\update.ps1                                       # 更新（7 日待ち）
+powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup-home.ps1   # 自宅
+powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup-work.ps1   # 職場（許可の表を聞く）
+pwsh -File $HOME\.dotfiles\windows\update-home.ps1                                # 更新（7 日待ち。職場は update-work.ps1）
 ```
 
 詳細は [docs/windows.md](docs/windows.md)。
@@ -25,16 +29,17 @@ Fedora（WSL / USB SSD の COSMIC）と Ubuntu LTS（職場の WSL）。ディ�
 ```bash
 sudo dnf install -y git        # Ubuntu は sudo apt install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
-~/.dotfiles/linux/install.sh                            # 全部（WSL/ネイティブで要るものだけ）
-MIGRATE_FROM=archlinux ~/.dotfiles/linux/install.sh     # WSL: 旧ディストロから設定と SSH 鍵も移す
-~/.dotfiles/linux/install.sh link                       # ~ へのリンクだけ
-~/.dotfiles/linux/update.sh                             # 更新（7 日待ち）
+~/.dotfiles/linux/install-home.sh                            # 自宅: 全部（WSL/ネイティブで要るものだけ）
+~/.dotfiles/linux/install-work.sh                            # 職場（Ubuntu の WSL）: 最低限と許可が出たものだけ
+MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh     # WSL: 旧ディストロから設定と SSH 鍵も移す
+~/.dotfiles/linux/install-home.sh link                       # ~ へのリンクだけ
+~/.dotfiles/linux/update-home.sh                             # 更新（7 日待ち。職場は update-work.sh）
 ~/.dotfiles/fedora/portable-usb.sh                      # USB SSD の Fedora をほかの PC でも起動できるように
 ```
 
 ステップ: `base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native wezterm kanata cosmic`
 （`windows`・`migrate`・`keys`・`wsl` は WSL だけ、`fonts`・`native`・`wezterm`・`kanata`・`cosmic` はネイティブだけ）。
-`fedora/install.sh` は `linux/install.sh` を呼ぶだけ（前の手順のまま使える）。
+本体は `linux/core/`（直接は実行しない）。`fedora/install.sh` は `linux/install-home.sh` を呼ぶだけ（前の手順のまま使える）。
 
 ## 資料
 

@@ -16,6 +16,7 @@
 | PowerShell のモジュール（Microsoft.WinGet.Client） | PSGallery の公開日から 7 日 | （その場で選ぶ） |
 | npm（codex・devcontainer CLI） | 公開から 7 日（`--before`、npm 11.10 からは `~/.npmrc` の `min-release-age=7`） | `~/.npmrc` |
 | WezTerm 本体（Fedora の COPR） | RPM のビルドから 7 日 | （その場で選ぶ） |
+| WezTerm 本体（Windows。GitHub の nightly の zip） | nightly は古いビルドが残らないので、**初めて見たビルドを落として取っておき** 7 日後に入れる。sha256 は GitHub の値で確かめる。初めてのセットアップは最新 | `%LOCALAPPDATA%\dotfiles\weztermuilds.json` |
 | ディストロのパッケージ（dnf・apt） | 待たない（署名された公式のリポジトリ） | |
 
 日時は GitHub の記録（リポジトリの push の時刻、リリースの公開時刻）を使う。commit の日付は書き換えられるので
@@ -24,9 +25,9 @@
 
 ## 流れ
 
-1. **自宅で** `update.ps1 -Bump` か `linux/update.sh --bump`（中身は `nvim -l scripts/cooldown.lua bump all`）。
+1. **自宅で** `update-home.ps1 -Bump` か `linux/update-home.sh --bump`（職場の入口には無い）（中身は `nvim -l scripts/cooldown.lua bump all`）。
    ロックとピンを 7 日前の版に書き換える。`git diff` で見て、コミットして push
-2. **どこでも** `update.ps1` / `linux/update.sh`: pull して、ロックとピンの版に合わせる（新しいものは取りに行かない）
+2. **どこでも** `update-home.ps1` / `update-work.ps1`、`linux/update-home.sh` / `update-work.sh`: pull して、ロックとピンの版に合わせる（新しいものは取りに行かない）
 
 `scripts/cooldown.lua` の使い方:
 
