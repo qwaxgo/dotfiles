@@ -115,7 +115,7 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `lazyvim` | Neovim・LazyVim・lazygit、プラグインの初回導入 | ○ | ○ |
 | `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
 | `docker` | Docker Engine（既に使えれば飛ばす）。WSL では Windows 側の認証ヘルパーを使わない `~/.docker/config.json` | ○ | ○ |
-| `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5） | ○ | ○ |
+| `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5）。WSL では VS Code の Todo Tree が dnf の rg を使う設定 | ○ | ○ |
 | `windows` | Windows 側: ssh-agent サービス・HackGen Console NF・win32yank・PowerShell 7 | ○ | |
 | `migrate` | 旧ディストロから設定（`MIGRATE_FROM` があるときだけ） | ○ | |
 | `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
@@ -166,8 +166,11 @@ devc stop / status    # 止める / 状態
   `~/.config/nvim` を毎回写す（コンテナの中で設定を直しても次の devc で戻る）。プラグインはコンテナの中に入り、
   作り直すと入れ直しになる
 - クリップボード: コピーは OSC 52 で Windows Terminal へ。貼り付けは端末の Ctrl+Shift+V
-- ripgrep: VS Code の検索は VS Code 同梱の rg を使う（各リポジトリの `devcontainer.json` で `/usr/bin/rg` を
-  指定しない）。LazyVim とシェルはコンテナの `rg`
+- ripgrep: Todo Tree などの拡張機能は VS Code 同梱の rg（vscode-ripgrep）を見つけられない（今の VS Code には
+  拡張機能が探す場所に無い）。開発コンテナは各リポジトリの `devcontainer.json` で `todo-tree.ripgrep.ripgrep` を
+  `/usr/bin/rg`（Dockerfile の apt の rg）にする。WSL で開いた VS Code はステップ `devc` が VS Code サーバーの
+  マシン設定（`~/.vscode-server/data/Machine/settings.json`）に同じ設定を入れる。どちらも Windows のユーザー設定
+  （Windows の `rg.exe` を指す）より優先される。LazyVim とシェルも同じ `rg` を使う
 
 ## 6. 確かめる
 

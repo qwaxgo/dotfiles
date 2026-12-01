@@ -2,6 +2,15 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-01（2）
+
+- 前の変更の誤りを直した: 「VS Code 同梱の ripgrep を使う」は逆だった。Todo Tree などの拡張機能は VS Code 同梱の
+  rg（`vscode-ripgrep`）を見つけられないので、VS Code の外で入れた rg を指す必要がある
+- `fedora/install.sh` `devc`: WSL の VS Code サーバーのマシン設定に `todo-tree.ripgrep.ripgrep: /usr/bin/rg` を入れる
+  （Windows のユーザー設定の `rg.exe` より優先）
+- ワークスペースの ODM-Poser・astraxgo: `devcontainer.json` の `/usr/bin/rg` の指定を戻し、理由をコメントに書いた
+- `docs/usage.md`・計画の ripgrep の説明を直した
+
 ## 2026-12-01
 
 - WSL で鍵が見えない（`ssh-add -l` が `communication with agent failed`）のを修正: Windows PowerShell 5.1 は

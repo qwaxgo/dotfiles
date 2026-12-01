@@ -16,7 +16,7 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 |---|---|---|
 | SSH 鍵 | Windows の ssh-agent に置き、WSL へは wsl2-ssh-agent で中継（systemd ユーザー unit。ソケットは `$XDG_RUNTIME_DIR/wsl2-ssh-agent/agent.sock`、PowerShell は 7 を `.local/bin/wsl2-ssh-agent-pwsh` 経由で） | 再起動してもパスフレーズ不要。どのディストロからも同じ鍵。コンテナへは VS Code が転送、devc はソケットのフォルダをマウント。Windows PowerShell 5.1 は `-Command -` で長い行を壊すので使えない |
 | 開発コンテナを LazyVim で | `devc`（`.local/bin/devc`）: 公式の devcontainer CLI でコンテナを作り、中に Neovim を入れてホストの LazyVim 設定を写して開く | VS Code と同じ `devcontainer.json`・同じコンテナを使え、リポジトリ側の変更が要らない。LSP などはコンテナのツールで動く |
-| ripgrep（開発コンテナ） | VS Code は同梱の rg（既定）。`devcontainer.json` で `/usr/bin/rg` を指定しない。apt の rg はシェルと LazyVim 用 | VS Code の既定のままにして、コンテナの rg に依存させない |
+| ripgrep（VS Code の拡張機能） | Todo Tree などは VS Code の外で入れた rg を使う。開発コンテナは `devcontainer.json` の `todo-tree.ripgrep.ripgrep: /usr/bin/rg`（apt）、WSL は VS Code サーバーのマシン設定に同じもの（ステップ `devc`） | 拡張機能は VS Code 同梱の rg を `vscode-ripgrep` / `@vscode/ripgrep` で探すが、今の VS Code には無い。Windows のユーザー設定（`rg.exe`）はリモートにも効くので、リモート側で上書きする。LazyVim も同じ rg |
 | ネイティブの SSH | デスクトップのエージェント（GNOME の gcr-ssh-agent など）をそのまま使う | 追加の設定が要らない |
 | 日本語化 | `LANG=ja_JP.UTF-8`、Noto CJK、`langpacks-ja`、タイムゾーン Asia/Tokyo（WSL は Windows に従う） | |
 | ホームのフォルダ名 | 英語のまま（Desktop, Downloads, ...） | 端末で扱いやすい。`user-dirs.locale` で改名の確認も出さない |

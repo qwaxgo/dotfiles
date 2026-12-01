@@ -35,5 +35,15 @@ Rancher Desktop の `/mnt/c/Program Files/Rancher Desktop/resources/resources/li
 
 - 開いている端末と VS Code の WSL ウィンドウを開き直す（`SSH_AUTH_SOCK` のパスが変わった）。
 - ODM-Poser・astraxgo で `devc` → VS Code の「コンテナーで再度開く」が同じコンテナを使うか。
-- ODM-Poser・astraxgo の変更をそれぞれのリポジトリでコミットする。
+- ODM-Poser・astraxgo の ripgrep の直し（下の追記）をそれぞれのリポジトリでコミットする。
 - LazyVim の言語の Extras（TypeScript・Astro・Tailwind・Python）を `:LazyExtras` で選ぶか。
+
+## 追記: ripgrep（vscode-ripgrep）
+
+最初は「VS Code 同梱の rg を使う」と解釈して `/usr/bin/rg` の指定を消したが、逆だった。Todo Tree 0.0.226 は
+VS Code の `node_modules/vscode-ripgrep/bin/` か `@vscode/ripgrep/bin/` を探すが、今の VS Code サーバーには
+`@vscode/ripgrep-universal/bin/linux-x64/rg` しか無く、"Failed to find vscode-ripgrep - please install ripgrep
+manually" になる。Windows のユーザー設定の `todo-tree.ripgrep.ripgrep` は Windows の `rg.exe`（winget）を指して
+いて、スコープの指定が無いのでリモートにも効く。そこで、コンテナは `devcontainer.json` の settings、WSL は
+`~/.vscode-server/data/Machine/settings.json` で `/usr/bin/rg` に上書きする。`search.ripgrep.path` は VS Code
+本体の設定には無い（効かない）が、もとからあったので残した。
