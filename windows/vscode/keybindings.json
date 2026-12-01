@@ -1,0 +1,26 @@
+// VS Code のキー（Neovim・WezTerm が使えない職場の代わり。docs/work-fallbacks.md）。
+// 自動では入れない: 使うときは VS Code の「キーボード ショートカットを開く (JSON)」にこの中身を足す。
+// WezTerm / Neovim と同じ指の動き: Ctrl+h/j/k/l で移動、Alt+h/j/k/l で大きさ、Alt+Shift+-/= で分割
+[
+  // エディタ・パネル・端末の間を移動（Neovim の <C-h/j/k/l>、WezTerm のペイン移動）
+  { "key": "ctrl+h", "command": "workbench.action.navigateLeft", "when": "!suggestWidgetVisible && !inQuickOpen" },
+  { "key": "ctrl+j", "command": "workbench.action.navigateDown", "when": "!suggestWidgetVisible && !inQuickOpen" },
+  // Ctrl+K は VS Code の 2 段のキー（Ctrl+K Ctrl+S など）の始まりなので、エディタの外だけ
+  { "key": "ctrl+k", "command": "workbench.action.navigateUp", "when": "!editorFocus && !inQuickOpen" },
+  { "key": "ctrl+l", "command": "workbench.action.navigateRight", "when": "!suggestWidgetVisible && !inQuickOpen" },
+  // 大きさ（Neovim の <A-h/j/k/l>）
+  { "key": "alt+h", "command": "workbench.action.decreaseViewWidth" },
+  { "key": "alt+l", "command": "workbench.action.increaseViewWidth" },
+  { "key": "alt+j", "command": "workbench.action.decreaseViewHeight" },
+  { "key": "alt+k", "command": "workbench.action.increaseViewHeight" },
+  // 分割（Windows Terminal・WezTerm の Alt+Shift+- / Alt+Shift+=）
+  { "key": "alt+shift+-", "command": "workbench.action.splitEditorDown", "when": "editorFocus" },
+  { "key": "alt+shift+=", "command": "workbench.action.splitEditorRight", "when": "editorFocus" },
+  { "key": "alt+shift+-", "command": "workbench.action.terminal.split", "when": "terminalFocus" },
+  { "key": "alt+shift+=", "command": "workbench.action.terminal.split", "when": "terminalFocus" },
+  // 最大化（WezTerm の Alt+Shift+z）
+  { "key": "alt+shift+z", "command": "workbench.action.toggleMaximizeEditorGroup", "when": "editorFocus" },
+  { "key": "alt+shift+z", "command": "workbench.action.toggleMaximizedPanel", "when": "terminalFocus" }
+  // 端末の中でも移動に使うには、settings.json の "terminal.integrated.commandsToSkipShell" に
+  // "workbench.action.navigateLeft" などを足す（足さなければシェルの Ctrl+L（画面の消去）などのまま）
+]

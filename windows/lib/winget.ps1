@@ -1,0 +1,121 @@
+﻿# winget: 入れる（setup.ps1）と、7 日待ってから更新する（update.ps1）
+#
+# winget には「公開から N 日経った版だけ」という設定が無いので、自分で待つ:
+#   - update.ps1 を実行するたびに、各アプリの「入っている版より新しい版」を、初めて見た日時と一緒に
+#     %LOCALAPPDATA%\dotfiles\winget-seen.json に書く
+#   - 初めて見てから 7 日経った版のうち、いちばん新しいものに --version を付けて更新する
+#   - なので、update.ps1 をしばらく実行していなかったときも、すぐには更新しない（見てから 7 日）
+#   - 初めてのセットアップ（setup.ps1）は、その時点の最新を入れる
+# 版の一覧は Microsoft.WinGet.Client（winget 公式の PowerShell モジュール）で読む（表の文字を読まない）
+. (Join-Path $PSScriptRoot 'common.ps1')
+
+$script:WingetSeen = Join-Path $script:StateDir 'winget-seen.json'
+
+function Get-PackageList([string]$ProfileName, [string[]]$With) {
+    $data = Import-PowerShellDataFile (Join-Path $script:Dotfiles 'windows\packages.psd1')
+    $groups = @($data.Profiles[$ProfileName]) + @($With | Where-Object { $_ })
+    $ids = foreach ($g in $groups) {
+        if (-not $data.Groups.ContainsKey($g)) { Write-Warn "packages.psd1 に $g というグループは無い"; continue }
+        $data.Groups[$g]
+    }
+    $ids | Select-Object -Unique | Where-Object {
+        $need = $data.Allow[$_]
+        if ($need -and -not (Test-Allowed $need)) {
+            Write-Note "$_ は飛ばす（職場で $need の許可が無い）"
+            return $false
+        }
+        $true
+    }
+}
+
+function Test-WingetInstalled([string]$Id) {
+    $null = winget list --exact --id $Id --source winget --accept-source-agreements --disable-interactivity 2>$null
+    $LASTEXITCODE -eq 0
+}
+
+function Install-WingetPackages([string[]]$Ids) {
+    if (-not (Test-Command winget)) {
+        throw 'winget が無い: Microsoft Store で「アプリ インストーラー」を入れてから、もう一度'
+    }
+    foreach ($id in $Ids) {
+        if (Test-WingetInstalled $id) {
+            Write-Note "$id（入っている）"
+            continue
+        }
+        Write-Step "winget install $id"
+        # 別のプロセスで動かして待つ。直接呼ぶと、出力をパイプしているとき（Tee・ツールからの実行）に
+        # 呼んだ側の PowerShell ごと終わることがあった（2026-12-01、sharkdp.fd の導入中）
+        $log = Join-Path ([IO.Path]::GetTempPath()) "dotfiles-winget-$id.log"
+        $p = Start-Process -FilePath winget -Wait -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -ArgumentList @(
+            'install', '--exact', '--id', $id, '--source', 'winget', '--silent',
+            '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
+        # 進み具合の表示（CR で上書きする行・棒グラフ・回る記号）は落として、最後の数行だけ出す
+        (Get-Content -LiteralPath $log -ErrorAction SilentlyContinue) -split "`r" |
+            Where-Object { $_ -match '\S' -and $_ -notmatch '[█▒]|^\s*[-\\|/]\s*$' } |
+            Select-Object -Last 3 | ForEach-Object { Write-Host "     $_" }
+        if ($p.ExitCode -ne 0) { Write-Warn "$id が入らなかった（終了コード $($p.ExitCode)、$log）" }
+    }
+    Update-ProcessPath
+}
+
+# ---------------------------------------------------------------- PowerShell のモジュール（PSGallery）
+# PSGallery も公開日時（PublishedDate）がわかるので、7 日経った版のうち最新を入れる
+function Install-AgedModule([string]$Name) {
+    $limit = (Get-Date).ToUniversalTime().AddDays(-$script:CooldownDays)
+    $candidates = Find-Module -Name $Name -AllVersions -Repository PSGallery -ErrorAction Stop |
+        Where-Object { $_.PublishedDate -and $_.PublishedDate.ToUniversalTime() -le $limit -and "$($_.Version)" -notmatch '-' } |
+        Sort-Object { [version]"$($_.Version)" } -Descending
+    $pick = $candidates | Select-Object -First 1
+    if (-not $pick) { Write-Warn "${Name}: $script:CooldownDays 日経った版が無い"; return }
+    $have = Get-Module -ListAvailable -Name $Name | Where-Object { $_.Version -eq [version]$pick.Version }
+    if ($have) {
+        Write-Note "$Name $($pick.Version)（入っている）"
+    } else {
+        Write-Step "$Name $($pick.Version) を入れる（公開 $($pick.PublishedDate.ToString('yyyy-MM-dd'))）"
+        Install-Module -Name $Name -RequiredVersion $pick.Version -Repository PSGallery -Scope CurrentUser -Force -AllowClobber
+    }
+    Import-Module $Name -RequiredVersion $pick.Version -Force
+}
+
+# ---------------------------------------------------------------- 7 日待ってから更新
+function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
+    Install-AgedModule 'Microsoft.WinGet.Client'
+    $seen = Read-JsonFile $script:WingetSeen
+    if (-not $seen) { $seen = @{} }
+    $now = (Get-Date).ToUniversalTime()
+    $limit = $now.AddDays(-$script:CooldownDays)
+
+    foreach ($id in $Ids) {
+        $pkg = Get-WinGetPackage -Id $id -MatchOption Equals -Source winget -ErrorAction SilentlyContinue | Select-Object -First 1
+        if (-not $pkg -or -not $pkg.InstalledVersion) { continue }   # 入っていない（入れるのは setup.ps1）
+        if (-not $seen.ContainsKey($id)) { $seen[$id] = @{} }
+        $installed = $pkg.InstalledVersion
+        # AvailableVersions は新しい順。入っている版より前にあるものが「新しい版」
+        $newer = foreach ($v in @($pkg.AvailableVersions)) {
+            if ($v -eq $installed) { break }
+            $v
+        }
+        if ($pkg.AvailableVersions -notcontains $installed) {
+            # 入っている版がもう一覧に無い（古すぎる・別の源）: 比べられるのは IsUpdateAvailable だけ
+            $newer = if ($pkg.IsUpdateAvailable) { @($pkg.AvailableVersions)[0] } else { @() }
+        }
+        foreach ($v in @($newer)) {
+            if (-not $seen[$id].ContainsKey($v)) { $seen[$id][$v] = $now.ToString('o') }
+        }
+        $ready = @($newer) | Where-Object { [datetime]::Parse($seen[$id][$_]).ToUniversalTime() -le $limit } | Select-Object -First 1
+        $waiting = @($newer) | Where-Object { $_ -ne $ready } | Select-Object -First 1
+        if ($ready) {
+            Write-Step "$id $installed -> $ready（見てから $script:CooldownDays 日以上）"
+            if (-not $DryRun) {
+                $r = Update-WinGetPackage -Id $id -Version $ready -MatchOption Equals -Source winget -Mode Silent
+                if ($r.Status -ne 'Ok') { Write-Warn "$id の更新: $($r.Status) $($r.ExtendedErrorCode)" }
+            }
+        } elseif ($waiting) {
+            $since = [datetime]::Parse($seen[$id][$waiting]).ToLocalTime()
+            Write-Note "$id $waiting は待ち（$($since.AddDays($script:CooldownDays).ToString('MM/dd HH:mm')) から）"
+        }
+        # 入れた版・古い版の記録は消す
+        foreach ($k in @($seen[$id].Keys)) { if (@($newer) -notcontains $k) { $seen[$id].Remove($k) } }
+    }
+    if (-not $DryRun) { Write-JsonFile $script:WingetSeen $seen }
+}
