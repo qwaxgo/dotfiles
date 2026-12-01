@@ -2,6 +2,25 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-01
+
+- WSL で鍵が見えない（`ssh-add -l` が `communication with agent failed`）のを修正: Windows PowerShell 5.1 は
+  `-Command -` で標準入力から読む 26 文字以上の行を壊し、wsl2-ssh-agent の PowerShell 側が構文エラーで動いて
+  いなかった。`.local/bin/wsl2-ssh-agent-pwsh`（PowerShell 7 を `-NoProfile` で）を `--powershell-path` に渡す
+- `fedora/install.sh` `wsl`: unit を取ってきて書き換えるのをやめ、自分で書く。ソケットは
+  `$XDG_RUNTIME_DIR/wsl2-ssh-agent/agent.sock`（`.zshenv` も）。`Restart=always`（諦めると終了コード 0 で
+  終わり、`on-failure` では戻らなかった）。鍵が無いのか繋がらないのかを分けて表示
+- `fedora/install.sh` `windows`: PowerShell 7 を winget で入れる
+- `fedora/install.sh` `docker`: WSL で `~/.docker/config.json` が無ければ置く（Windows の Rancher Desktop の
+  `docker-credential-secretservice` を docker が自動で使い、イメージの取得が失敗していた）
+- `.local/bin/devc` とステップ `devc` を追加: 公式の devcontainer CLI で開発コンテナを作り、中で LazyVim を開く。
+  VS Code と同じ `devcontainer.json`・同じコンテナを使う。ホストの ssh-agent のフォルダをマウントする
+- `.config/nvim`: コンテナの中ではクリップボードを OSC 52 に
+- `.config/zsh/ssh-agent.zsh`: rc から起動するときも PowerShell 7 で
+- ワークスペースの ODM-Poser・astraxgo（別リポジトリ）: `devcontainer.json` の `/usr/bin/rg` の指定を外し、
+  VS Code 同梱の ripgrep を使うように
+- `docs/usage.md` に「5. 開発コンテナを LazyVim で使う（devc）」と困ったときの項目、計画と README を更新
+
 ## 2026-11-29（3）
 
 - `fedora/install.sh`: 鍵を Windows の ssh-agent に入れる所を `migrate` から新しいステップ `keys` に分けた。

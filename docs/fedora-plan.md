@@ -14,7 +14,9 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 
 | 項目 | 決定 | 理由 |
 |---|---|---|
-| SSH 鍵 | Windows の ssh-agent に置き、WSL へは wsl2-ssh-agent で中継（systemd ユーザー unit） | 再起動してもパスフレーズ不要。どのディストロからも同じ鍵。コンテナへは VS Code が転送 |
+| SSH 鍵 | Windows の ssh-agent に置き、WSL へは wsl2-ssh-agent で中継（systemd ユーザー unit。ソケットは `$XDG_RUNTIME_DIR/wsl2-ssh-agent/agent.sock`、PowerShell は 7 を `.local/bin/wsl2-ssh-agent-pwsh` 経由で） | 再起動してもパスフレーズ不要。どのディストロからも同じ鍵。コンテナへは VS Code が転送、devc はソケットのフォルダをマウント。Windows PowerShell 5.1 は `-Command -` で長い行を壊すので使えない |
+| 開発コンテナを LazyVim で | `devc`（`.local/bin/devc`）: 公式の devcontainer CLI でコンテナを作り、中に Neovim を入れてホストの LazyVim 設定を写して開く | VS Code と同じ `devcontainer.json`・同じコンテナを使え、リポジトリ側の変更が要らない。LSP などはコンテナのツールで動く |
+| ripgrep（開発コンテナ） | VS Code は同梱の rg（既定）。`devcontainer.json` で `/usr/bin/rg` を指定しない。apt の rg はシェルと LazyVim 用 | VS Code の既定のままにして、コンテナの rg に依存させない |
 | ネイティブの SSH | デスクトップのエージェント（GNOME の gcr-ssh-agent など）をそのまま使う | 追加の設定が要らない |
 | 日本語化 | `LANG=ja_JP.UTF-8`、Noto CJK、`langpacks-ja`、タイムゾーン Asia/Tokyo（WSL は Windows に従う） | |
 | ホームのフォルダ名 | 英語のまま（Desktop, Downloads, ...） | 端末で扱いやすい。`user-dirs.locale` で改名の確認も出さない |
@@ -23,7 +25,7 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 | 端末のフォント | HackGen Console NF（ネイティブは /usr/local/share/fonts、WSL は Windows にユーザー単位で入れる） | 日本語が全角幅にそろう等幅で、Nerd Fonts のアイコン入り |
 | AI の CLI | Claude Code（公式インストーラ）と Codex（npm、置き場所は `~/.local`）。`ai` コマンドで既定を切り替え（`ai use claude|codex`） | どちらも同じ起動方法で使え、ログインは `~/.claude` と `~/.codex` にある |
 | WSL のクリップボード | Windows の win32yank.exe（Neovim が自動で使う） | clip.exe は日本語が化ける |
-| Docker | 既に使えればそのまま（Docker Desktop の WSL 統合など）。無ければ docker-ce | 開発コンテナ用。Podman は `remoteUser` の UID まわりで詰まりやすい |
+| Docker | 既に使えればそのまま（Docker Desktop の WSL 統合など）。無ければ docker-ce。WSL では `~/.docker/config.json` を置く | 開発コンテナ用。Podman は `remoteUser` の UID まわりで詰まりやすい。config.json が無いと Windows の PATH にある Rancher Desktop の `docker-credential-secretservice` を自動で使って pull が失敗する |
 | RPM Fusion | ネイティブのみ。free と nonfree、ffmpeg の入れ替え、@multimedia | WSL では要らない |
 | 日本語入力 | ネイティブのみ。Mozc と SKK。GNOME は ibus、それ以外（KDE など）は fcitx5（`IM=` で変更可） | GNOME は ibus が組み込み |
 | 時計 | ネイティブは RTC を現地時刻にする（`timedatectl set-local-rtc 1`） | Windows とのデュアルブートでずれない。Windows 側を UTC にする方法は、USB SSD を挿す PC ごとにレジストリ設定が要るので採らない |
@@ -34,7 +36,7 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 
 | パス | 役割 |
 |---|---|
-| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）、`migrate`（旧ディストロの設定）、`keys`（鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ。`link windows keys wsl` は移行前の Arch でも動く（`SKIP_OS_CHECK=1`、パッケージは pacman） |
+| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）、`migrate`（旧ディストロの設定）、`keys`（鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ。`link windows keys wsl` は移行前の Arch でも動く（`SKIP_OS_CHECK=1`、パッケージは pacman） |
 | `docs/usage.md` | セットアップ手順（使う人向け） |
 | `fedora/portable-usb.sh` | ネイティブ（USB SSD）専用。ステップ: `check initramfs efi grub drivers system data` |
 | `.zshrc` `.zsh_plugins.txt` | 共通。開発コンテナにもコピーされる（下の「制約」） |
@@ -42,7 +44,7 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 | `.config/zsh/*.zsh` | ホスト専用: `ssh-agent.zsh`（エージェントの選択）、`wsl.zsh`（`BROWSER`） |
 | `.config/nvim/` | LazyVim |
 | `.config/starship.toml` | プロンプト |
-| `.local/bin/` | `ai`（Claude Code と Codex の切り替え）、`weather_cache.sh`、`dnf_check_updates.sh`（Arch 用 `pacman_check_updates.sh` は移行後に消す） |
+| `.local/bin/` | `ai`（Claude Code と Codex の切り替え）、`devc`（開発コンテナの中で LazyVim）、`wsl2-ssh-agent-pwsh`（wsl2-ssh-agent が使う PowerShell 7）、`weather_cache.sh`、`dnf_check_updates.sh`（Arch 用 `pacman_check_updates.sh` は移行後に消す） |
 
 ホストから開発コンテナにマウントするもの（ODM-Poser の `devcontainer.json`）: `~/.claude`、`~/.config/gh`、
 `~/.config/git`、`~/.ssh/known_hosts`、`~/.ssh/config`、`~/.zshrc`・`~/.zsh_plugins.txt`。
@@ -72,6 +74,8 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 - [ ] A5. `wsl --terminate FedoraLinux-43` して開き直し、確かめる:
       `echo $SHELL`、`ssh-add -l`（Windows の鍵が見える）、`ssh -T git@github.com`、`nvim`、`docker version`、
       `ai status`（claude と codex の版）
+- [x] A6b. 開発コンテナを LazyVim で使う `devc`（試験用の node:24-bookworm のコンテナで、作成・鍵・Neovim・
+      LazyVim のプラグイン導入まで確認。2026-12-01）
 - [ ] A6. プロジェクトを `~/src/` に clone し、VS Code の「WSL: Connect to WSL using Distro」で Fedora に繋いで
       「Reopen in Container」。コンテナ内で `ssh-add -l`、`git push --dry-run`、各リポジトリの build
 - [ ] A7. 1〜2 週間使って問題なければ `wsl --unregister archlinux`。`.zshrc.local`（keychain）と
@@ -110,7 +114,11 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
   Windows へのユーザー単位の登録（HKCU）で Windows Terminal から選べるか
 - `ai`: Claude Code の公式インストーラ（`claude.ai/install.sh`）が `~/.local/bin` に入れるか、
   npm の prefix を `~/.local` にしても既存の npm の使い方とぶつからないか
-- wsl2-ssh-agent の ExecStart の書き換え（バイナリと unit の URL は 2026-11-29 に 200 を確認。unit のソケットは `%t/wsl2-ssh-agent.sock` で `.zshenv` と一致）
+- wsl2-ssh-agent: unit は install.sh が書く（2026-12-01 に Fedora 45 の WSL で鍵が見えることを確認）。pwsh.exe は
+  ストア版（WindowsApps）で確認。winget の `Microsoft.PowerShell`（Program Files）からも systemd 経由で動くか
+- devc: ODM-Poser・astraxgo の実物のコンテナを devc で作れるか（Playwright などで時間がかかる）、devc で作った
+  コンテナを VS Code の「コンテナーで再度開く」が同じものとして使うか、tree-sitter の GLIBC_2.39 の警告（bookworm は
+  2.36。パーサーは作れた）、Windows Terminal で OSC 52 のコピーが効くか
 - `wsl --list --online` での Fedora の名前（`FedoraLinux-43` と仮定）
 - WSL で `systemctl --user` が使えるか（使えなければ `.config/zsh/ssh-agent.zsh` の rc 起動に落ちる）
 - `portable-usb.sh` の `disk_of`（LUKS・btrfs のサブボリュームを辿れるか）

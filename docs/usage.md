@@ -114,11 +114,12 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `link` | dotfiles を `~` にリンク | ○ | ○ |
 | `lazyvim` | Neovim・LazyVim・lazygit、プラグインの初回導入 | ○ | ○ |
 | `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
-| `docker` | Docker Engine（既に使えれば飛ばす） | ○ | ○ |
-| `windows` | Windows 側: ssh-agent サービス・HackGen Console NF・win32yank | ○ | |
+| `docker` | Docker Engine（既に使えれば飛ばす）。WSL では Windows 側の認証ヘルパーを使わない `~/.docker/config.json` | ○ | ○ |
+| `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5） | ○ | ○ |
+| `windows` | Windows 側: ssh-agent サービス・HackGen Console NF・win32yank・PowerShell 7 | ○ | |
 | `migrate` | 旧ディストロから設定（`MIGRATE_FROM` があるときだけ） | ○ | |
 | `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
-| `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継） | ○ | |
+| `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継。PowerShell 7 で動かす） | ○ | |
 | `native` | RPM Fusion・コーデック・Mozc と SKK・RTC を現地時刻に | | ○ |
 
 | 環境変数 | 意味 |
@@ -142,7 +143,33 @@ ai update             # 両方を更新（claude update と npm）
 ログイン: `claude` は初回起動時、`codex` は `codex login`。ログイン情報はそれぞれ `~/.claude` と `~/.codex`
 （`migrate` で旧ディストロから持ってこられる）。
 
-## 5. 確かめる
+## 5. 開発コンテナを LazyVim で使う（`devc`）
+
+`.devcontainer/` のあるリポジトリ（`~/workspace/ODM-Poser` など）の中で:
+
+```bash
+devc                  # コンテナを起動し（無ければ作り）、中で LazyVim を開く
+devc src/foo.ts       # ファイルを開く（devc nvim src/foo.ts も同じ）
+devc sh               # 中で zsh
+devc exec npm run dev # 中でコマンド
+devc rebuild          # 作り直す（devcontainer.json や Dockerfile を変えたとき）
+devc stop / status    # 止める / 状態
+```
+
+- コンテナは公式の devcontainer CLI が作る。VS Code の Dev Containers と同じ `devcontainer.json` を読み、
+  同じラベルを付けるので、**devc で作ったコンテナを VS Code の「コンテナーで再度開く」でもそのまま使える**
+  （逆も可）。リポジトリ側は何も変えなくてよい
+- SSH 鍵: devc はホストの wsl2-ssh-agent のソケットのフォルダを `/tmp/host-ssh-agent` にマウントする。
+  コンテナを作るときにしか付けられないので、**VS Code が作ったコンテナでは `devc rebuild` するまで鍵が見えない**
+  （VS Code の中では VS Code が転送するので、どちらで作っても VS Code では使える）。先に devc で作るのがおすすめ
+- Neovim と tree-sitter は初回にコンテナの `~/.local` へ入る（GitHub のリリース）。LazyVim の設定はホストの
+  `~/.config/nvim` を毎回写す（コンテナの中で設定を直しても次の devc で戻る）。プラグインはコンテナの中に入り、
+  作り直すと入れ直しになる
+- クリップボード: コピーは OSC 52 で Windows Terminal へ。貼り付けは端末の Ctrl+Shift+V
+- ripgrep: VS Code の検索は VS Code 同梱の rg を使う（各リポジトリの `devcontainer.json` で `/usr/bin/rg` を
+  指定しない）。LazyVim とシェルはコンテナの `rg`
+
+## 6. 確かめる
 
 ```bash
 echo $SHELL                 # /usr/bin/zsh
@@ -150,22 +177,25 @@ ssh-add -l                  # WSL: Windows の ssh-agent の鍵が見える
 ssh -T git@github.com       # Hi qwaxgo!
 nvim                        # LazyVim が開く（:checkhealth で不足を確かめる）
 ai status                   # claude と codex の版
+devcontainer --version      # devcontainer CLI
 docker version              # Server まで表示される
 locale                      # LANG は en_US.UTF-8（シェル）。システムは ja_JP.UTF-8（localectl）
 ```
 
-## 6. 困ったとき
+## 7. 困ったとき
 
 | 症状 | 対処 |
 |---|---|
 | `ssh-add -l` が空（WSL） | Windows の PowerShell で `ssh-add -l`。空なら `ssh-add $env:USERPROFILE\.ssh\<鍵>`。見えるなら `systemctl --user status wsl2-ssh-agent` |
-| 開発コンテナで鍵が見えない | VS Code の WSL ウィンドウを開き直す（VS Code は起動時の `SSH_AUTH_SOCK` を使う） |
+| `ssh-add -l` が `communication with agent failed`（WSL） | wsl2-ssh-agent が PowerShell を動かせていない。`journalctl --user -u wsl2-ssh-agent` に PowerShell の構文エラーが出ていれば Windows PowerShell 5.1 で動いている: `install.sh windows wsl`（PowerShell 7 を入れて unit を直す） |
+| 開発コンテナで鍵が見えない | VS Code: WSL ウィンドウを開き直す（VS Code は起動時の `SSH_AUTH_SOCK` を使う）。devc: `devc rebuild` |
+| イメージの取得が `error getting credentials` | Windows 側（Rancher Desktop など）の `docker-credential-*` を docker が使っている: `install.sh docker`（`~/.docker/config.json` を置く） |
 | アイコンが豆腐（□）になる | 端末のフォントが HackGen Console NF になっていない |
 | LazyVim のプラグインが入っていない | `nvim` を一度開くと続きが入る |
 | 途中で止まった | 直してから同じコマンドをもう一度（済んだ所は飛ばす） |
 | `~` のファイルが消えた | `~/.dotfiles-backup/<日時>/` にある |
 
-## 7. 開発: Fedora のコンテナで試す（Docker のある所で）
+## 8. 開発: Fedora のコンテナで試す（Docker のある所で）
 
 WSL・systemd・デスクトップに関わらないステップだけを、使い捨ての Fedora で試せる:
 
