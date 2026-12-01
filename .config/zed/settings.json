@@ -1,5 +1,5 @@
 {
-  "_comment": "Zed（Neovim が通らなかったときの職場の次の候補）。windows/lib/zed.ps1 が Zed の settings.json に混ぜる。シャドー AI・BYOAI にしないため AI の機能を全部切り、7 日待ちのため自動更新を切り、利用状況の送信も切る",
+  "_comment": "Zed（Neovim が通らなかったときの職場の次の候補）。windows/lib/zed.ps1 が Zed の settings.json に混ぜる。職場の AI は会社が決めたものだけ（Zed の AI は届け出が要る）なので AI の機能を全部切り、7 日待ちのため自動更新を切り、利用状況の送信も切る",
   "disable_ai": true,
   "agent": { "enabled": false },
   "features": { "edit_prediction_provider": "none" },

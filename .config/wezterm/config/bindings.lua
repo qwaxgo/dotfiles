@@ -34,6 +34,23 @@ local keys = {
    { key = '=', mods = 'ALT|SHIFT', action = act.SplitHorizontal({ domain = 'CurrentPaneDomain' }) },
    { key = 'z', mods = 'ALT|SHIFT', action = act.TogglePaneZoomState },
 
+   -- Leader の代わりの 1 回で押すキー（Windows Terminal には Leader が無いので、windows/terminal/dotfiles.json と同じ
+   -- Alt+Shift+＜Leader の後のキー＞。職場で Windows Terminal を使っても指の動きが同じ）
+   { key = 'x', mods = 'ALT|SHIFT', action = act.CloseCurrentPane({ confirm = true }) },
+   { key = 'c', mods = 'ALT|SHIFT', action = act.SpawnTab('CurrentPaneDomain') },
+   { key = 'n', mods = 'ALT|SHIFT', action = act.ActivateTabRelative(1) },
+   { key = 'b', mods = 'ALT|SHIFT', action = act.ActivateTabRelative(-1) },
+   { key = 'r', mods = 'ALT|SHIFT', action = act.EmitEvent('tabs.manual-update-tab-title') },
+   { key = ',', mods = 'ALT|SHIFT', action = act.MoveTabRelative(-1) },
+   { key = '<', mods = 'ALT|SHIFT', action = act.MoveTabRelative(-1) },
+   { key = '.', mods = 'ALT|SHIFT', action = act.MoveTabRelative(1) },
+   { key = '>', mods = 'ALT|SHIFT', action = act.MoveTabRelative(1) },
+   { key = 'l', mods = 'ALT|SHIFT', action = act.ShowLauncherArgs({ flags = 'FUZZY|LAUNCH_MENU_ITEMS|DOMAINS' }) },
+   { key = '[', mods = 'ALT|SHIFT', action = act.ActivateCopyMode },
+   { key = '{', mods = 'ALT|SHIFT', action = act.ActivateCopyMode },
+   { key = '/', mods = 'ALT|SHIFT', action = act.Search({ CaseInSensitiveString = '' }) },
+   { key = '?', mods = 'ALT|SHIFT', action = act.Search({ CaseInSensitiveString = '' }) },
+
    -- フォントの大きさ
    { key = '=', mods = 'CTRL', action = act.IncreaseFontSize },
    { key = '-', mods = 'CTRL', action = act.DecreaseFontSize },

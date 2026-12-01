@@ -1,10 +1,11 @@
 {
-  "_comment": "Windows Terminal の settings.json に windows/setup-*.ps1 が足す設定（ほかの設定はそのまま残す）。キーは WezTerm とそろえてある: docs/keybindings.md",
+  "_comment": "Windows Terminal の settings.json に windows/setup-*.ps1 が足す設定（ほかの設定はそのまま残す）。WezTerm が使えないときの代わりなので、見た目とキーを WezTerm に近づけてある。Windows Terminal には Leader（2 段のキー）が無いので、WezTerm の Leader → 記号/文字 は Alt+Shift+同じキー にした（WezTerm でも同じキーが効く）: docs/keybindings.md",
   "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
   "global": {
     "firstWindowPreference": "persistedWindowLayout",
     "copyFormatting": "none",
-    "copyOnSelect": false
+    "copyOnSelect": false,
+    "confirmCloseAllTabs": false
   },
   "defaults": {
     "font": { "face": "HackGen Console NF", "size": 11 },
@@ -12,7 +13,10 @@
     "autoMarkPrompts": true,
     "showMarksOnScrollbar": true,
     "bellStyle": ["window", "taskbar"],
-    "historySize": 20000
+    "historySize": 20000,
+    "padding": "4, 6, 4, 4",
+    "cursorShape": "filledBox",
+    "scrollbarState": "visible"
   },
   "hide": ["Azure Cloud Shell", "rancher-desktop", "rancher-desktop-data", "docker-desktop", "docker-desktop-data"],
   "schemes": [
@@ -42,6 +46,16 @@
   ],
   "actions": [
     { "id": "User.dotfiles.zoom", "keys": "alt+shift+z", "command": "togglePaneZoom" },
+    { "id": "User.dotfiles.closePane", "keys": "alt+shift+x", "command": "closePane" },
+    { "id": "User.dotfiles.newTab", "keys": "alt+shift+c", "command": "newTab" },
+    { "id": "User.dotfiles.nextTab", "keys": "alt+shift+n", "command": "nextTab" },
+    { "id": "User.dotfiles.prevTab", "keys": "alt+shift+b", "command": "prevTab" },
+    { "id": "User.dotfiles.renameTab", "keys": "alt+shift+r", "command": "openTabRenamer" },
+    { "id": "User.dotfiles.moveTabLeft", "keys": "alt+shift+,", "command": { "action": "moveTab", "direction": "backward" } },
+    { "id": "User.dotfiles.moveTabRight", "keys": "alt+shift+.", "command": { "action": "moveTab", "direction": "forward" } },
+    { "id": "User.dotfiles.launcher", "keys": "alt+shift+l", "command": "openNewTabDropdown" },
+    { "id": "User.dotfiles.copyMode", "keys": "alt+shift+[", "command": "markMode" },
+    { "id": "User.dotfiles.search", "keys": "alt+shift+/", "command": "find" },
     { "id": "User.dotfiles.markPrev", "keys": "ctrl+shift+up", "command": { "action": "scrollToMark", "direction": "previous" } },
     { "id": "User.dotfiles.markNext", "keys": "ctrl+shift+down", "command": { "action": "scrollToMark", "direction": "next" } },
     { "id": "User.dotfiles.splitDown", "keys": "alt+shift+-", "command": { "action": "splitPane", "split": "down", "splitMode": "duplicate" } },

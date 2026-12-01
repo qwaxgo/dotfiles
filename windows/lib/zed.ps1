@@ -36,6 +36,23 @@ function Set-ZedSettings {
         Write-JsonFile $path $s
         Write-Note "Zed: AI・自動更新・送信を切った（$path）"
     } else {
-        Write-Note 'Zed（済み）'
+        Write-Note 'Zed の設定（済み）'
     }
+    Set-ZedKeymap
+}
+
+# キー: .config/zed/keymap.json（pridees/zed-vim-keymapping から AI を外し、LazyVim に足したキーを入れたもの）を
+# そのまま置く。keymap は配列で混ぜられないので丸ごと置き換え、前のものは退避する
+function Set-ZedKeymap {
+    $src = Join-Path $script:Dotfiles '.config\zed\keymap.json'
+    $path = Join-Path $env:APPDATA 'Zed\keymap.json'
+    $want = [IO.File]::ReadAllText($src)
+    if ((Test-Path -LiteralPath $path) -and [IO.File]::ReadAllText($path) -eq $want) { Write-Note 'Zed のキー（済み）'; return }
+    if (Test-Path -LiteralPath $path) {
+        New-Item -ItemType Directory -Force -Path $script:BackupDir | Out-Null
+        Copy-Item -LiteralPath $path -Destination (Join-Path $script:BackupDir 'zed-keymap.json')
+    }
+    New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+    [IO.File]::WriteAllText($path, $want, [Text.UTF8Encoding]::new($false))
+    Write-Note "Zed のキー: LazyVim に近いキー（$path）"
 }

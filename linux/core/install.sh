@@ -375,13 +375,36 @@ step_windows() {
 }
 
 # ---------------------------------------------------------------------------
+# 職場の Claude Code は会社の Amazon Bedrock を使う（Anthropic のアカウントではなく）。~/.claude/settings.json の env に
+# Bedrock を使う・余計な通信（利用状況・エラー報告・自動更新）をしない、の 3 つだけを足す（ほかの設定は残す）。
+# リージョン・AWS の認証（AWS_REGION・AWS_PROFILE など）・モデルは会社ごとに違うので、ここには書かない
+claude_bedrock() {
+  local f="$HOME/.claude/settings.json" tmp
+  mkdir -p "$HOME/.claude"
+  [[ -s $f ]] || echo '{}' > "$f"
+  tmp=$(mktemp)
+  if jq '.env = ((.env // {}) + {CLAUDE_CODE_USE_BEDROCK: "1", CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1"})' \
+      "$f" > "$tmp"; then
+    cmp -s "$tmp" "$f" || cat "$tmp" > "$f"
+  else
+    warn "$f を読めない（JSON の誤り?）: 手で env に CLAUDE_CODE_USE_BEDROCK=1 などを足す"
+  fi
+  rm -f "$tmp"
+  note "Claude Code: Bedrock を使う設定（$f）。AWS_REGION と認証（AWS_PROFILE・aws sso login など）は会社の手順で"
+  note "  ~/.zshrc.local か $f の env に書く（リポジトリには書かない）"
+}
+
 step_ai() {
-  # 職場では、選定と申請が通ったものだけ（allow に claude / codex）。どちらも SaaS
+  # 職場では、許可が出たものだけ（allow に claude / codex）。職場の AI は会社が決めたもの（Microsoft 365 Copilot・
+  # Cowork・Claude Code on Bedrock）で、それ以外は届け出が要る
   if ! allowed claude && ! allowed codex; then note "ai: 飛ばす（職場で claude・codex の許可が無い）"; return 0; fi
   log "ai: Claude Code と Codex の CLI、切り替えコマンド ai（.local/bin/ai）"
   # Claude Code: 公式のネイティブインストーラ（~/.local/bin/claude。更新は claude 自身。
   # 遅らせたいときは ~/.claude/settings.json に "autoUpdatesChannel": "stable"）
-  if allowed claude; then have claude || curl -fsSL https://claude.ai/install.sh | bash; fi
+  if allowed claude; then
+    have claude || curl -fsSL https://claude.ai/install.sh | bash
+    if [[ $(profile_name) == work ]]; then claude_bedrock; fi
+  fi
   # Codex: npm（公開から 7 日経った版）
   if allowed codex; then pkg nodejs npm; have codex || npm_aged_install @openai/codex; fi
   link_one .local/bin/ai
@@ -391,7 +414,12 @@ step_ai() {
   fi
   allowed claude && ! have claude && warn "claude が入らなかった"
   allowed codex && ! have codex && warn "codex が入らなかった"
-  note "ログイン: claude（初回起動時）/ codex login。切り替え: ai use codex、確認: ai status（docs/usage.md）"
+  if [[ $(profile_name) == work ]]; then
+    if allowed codex; then note "ログイン: codex login（Claude Code は Bedrock なのでログインしない）"; fi
+  else
+    note "ログイン: claude（初回起動時）/ codex login"
+  fi
+  note "切り替え: ai use codex、確認: ai status（docs/usage.md）"
 }
 
 # ---------------------------------------------------------------------------
