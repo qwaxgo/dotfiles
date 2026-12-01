@@ -27,7 +27,11 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 | WSL のクリップボード | Windows の win32yank.exe（Neovim が自動で使う） | clip.exe は日本語が化ける |
 | Docker | 既に使えればそのまま（Docker Desktop の WSL 統合など）。無ければ docker-ce。WSL では `~/.docker/config.json` を置く | 開発コンテナ用。Podman は `remoteUser` の UID まわりで詰まりやすい。config.json が無いと Windows の PATH にある Rancher Desktop の `docker-credential-secretservice` を自動で使って pull が失敗する |
 | RPM Fusion | ネイティブのみ。free と nonfree、ffmpeg の入れ替え、@multimedia | WSL では要らない |
-| 日本語入力 | ネイティブのみ。Mozc と SKK。GNOME は ibus、それ以外（KDE など）は fcitx5（`IM=` で変更可） | GNOME は ibus が組み込み |
+| 日本語入力 | ネイティブのみ。Mozc と SKK。GNOME は ibus、それ以外（COSMIC・KDE）は fcitx5（`IM=` で変更可）。fcitx5 の切り替えは Alt+`（既定の Ctrl+Space は外す） | GNOME は ibus が組み込み。Alt+` は Windows の日本語 IME（US 配列）と同じ。Ctrl+Space は WezTerm の Leader と LazyVim が使う |
+| デスクトップ（ネイティブ） | COSMIC。キーは Super+T を WezTerm にするだけ | COSMIC の既定のキーは Super と Alt+Tab・Alt+F4 だけで、端末のキー（Ctrl・Alt・Leader）とぶつからない |
+| 端末 | 自宅は WezTerm（Windows と COSMIC）、職場は Windows Terminal（WezTerm は許可が出たら） | WezTerm は Neovim とのペイン移動・WSL のドメイン・セッションの保存ができる。Windows Terminal にもキーと見た目をそろえる |
+| CapsLock | 単独で Esc、押したままで Ctrl。kanata（Windows・Linux で同じ設定）、使えなければ PowerToys の Keyboard Manager、Scancode Map、Keychron のファームウェア | Keychron でも内蔵キーボードでも同じに動く。Keychron で変えても kanata とは二重にならない |
+| 更新 | プラグインとツールは公開から 7 日経った版だけ（docs/cooldown.md） | サプライチェーン攻撃は数日で見つかることが多い |
 | 時計 | ネイティブは RTC を現地時刻にする（`timedatectl set-local-rtc 1`） | Windows とのデュアルブートでずれない。Windows 側を UTC にする方法は、USB SSD を挿す PC ごとにレジストリ設定が要るので採らない |
 | ポータブル化 | 全ドライバ入りの initramfs、EFI のフォールバック起動、GRUB メニュー表示、USB の省電力オフ、休止状態オフ | ほかの PC でも起動させるため |
 | ディスク操作 | スクリプトでは一切しない。分割は Anaconda、データ用 SSD のマウントは GNOME ディスク / KDE パーティションマネージャで手動。スクリプトは結果だけ確かめる | 消してはいけないディスクを誤って消さないため |
@@ -36,12 +40,18 @@ Arch（WSL）から Fedora へ移る計画。WSL の Fedora と、USB SSD に入
 
 | パス | 役割 |
 |---|---|
-| `fedora/install.sh` | Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）、`migrate`（旧ディストロの設定）、`keys`（鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ。`link windows keys wsl` は移行前の Arch でも動く（`SKIP_OS_CHECK=1`、パッケージは pacman） |
-| `docs/usage.md` | セットアップ手順（使う人向け） |
+| `linux/install.sh` `linux/update.sh` `linux/lib.sh` | Linux（Fedora・Ubuntu）のセットアップと更新。`fedora/install.sh` は `linux/install.sh` を呼ぶだけ。ステップは下の旧 `fedora/install.sh` の説明に `wezterm kanata cosmic` を足したもの |
+| `fedora/install.sh` | （互換）旧: Fedora 内（WSL / ネイティブ）で実行するセットアップ。ステップ: `base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native`。`windows`（ssh-agent サービス・HackGen Console NF・win32yank）、`migrate`（旧ディストロの設定）、`keys`（鍵を Windows の ssh-agent へ）は WSL から Windows のコマンドを呼ぶ。`link windows keys wsl` は移行前の Arch でも動く（`SKIP_OS_CHECK=1`、パッケージは pacman） |
+| `docs/usage.md` `docs/windows.md` | セットアップ手順（Linux / Windows） |
+| `docs/keybindings.md` `docs/work-fallbacks.md` `docs/cooldown.md` | キーの一覧、職場の代わり、7 日待ちの仕組み |
+| `windows/` | Windows のセットアップ（`setup.ps1`）と更新（`update.ps1`）、PowerShell のプロファイル、winget のアプリ、Windows Terminal に足す設定 |
+| `.config/wezterm/` | WezTerm（KevinSilvester/wezterm-config が土台。sravioli のプラグインは `plugins-lock.json` に固定。`glue/` は Neovim・PowerToys・システム情報とのつなぎ） |
+| `.config/kanata/kanata.kbd` | CapsLock（Windows と Linux で同じ） |
+| `scripts/cooldown.lua` `pins/releases.json` | 7 日待ちのロックとピンを作る / 当てる |
 | `fedora/portable-usb.sh` | ネイティブ（USB SSD）専用。ステップ: `check initramfs efi grub drivers system data` |
 | `.zshrc` `.zsh_plugins.txt` | 共通。開発コンテナにもコピーされる（下の「制約」） |
 | `.zshenv` | WSL の `SSH_AUTH_SOCK`（VS Code のサーバーにも渡るよう、非対話シェルでも読まれる所） |
-| `.config/zsh/*.zsh` | ホスト専用: `ssh-agent.zsh`（エージェントの選択）、`wsl.zsh`（`BROWSER`） |
+| `.config/zsh/*.zsh` | ホスト専用: `ssh-agent.zsh`（エージェントの選択）、`wsl.zsh`（`BROWSER`）、`wezterm.zsh`（OSC 7・OSC 133・WezTerm への通知） |
 | `.config/nvim/` | LazyVim |
 | `.config/starship.toml` | プロンプト |
 | `.local/bin/` | `ai`（Claude Code と Codex の切り替え）、`devc`（開発コンテナの中で LazyVim）、`wsl2-ssh-agent-pwsh`（wsl2-ssh-agent が使う PowerShell 7）、`weather_cache.sh`、`dnf_check_updates.sh`（Arch 用 `pacman_check_updates.sh` は移行後に消す） |
@@ -83,18 +93,22 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 
 ## 手順 B: ネイティブ（USB SSD: 起動用 500GB / データ用 1TB）
 
-- [ ] B1. Fedora Media Writer でインストール用 USB メモリを作る（Workstation か KDE）
+- [ ] B1. Fedora Media Writer でインストール用 USB メモリを作る（**Fedora COSMIC**。COSMIC デスクトップを使う）
 - [ ] B2. **内蔵ディスクを外すか BIOS で無効にする**（Anaconda が内蔵ディスクの EFI パーティションを
       使うと、USB SSD だけでは起動しなくなる）。USB SSD 2 台を挿して、インストール用 USB から起動
 - [ ] B3. Anaconda の「インストール先」で**起動用 500GB だけ**を選び、手動パーティション設定:
       `/boot/efi` 600MiB（EFI）、`/boot` 1GiB（ext4）、残りを btrfs（`/` と `/home`）。データ用 1TB は触らない
-- [ ] B4. 起動後: このリポジトリを `~/.dotfiles` に clone して `~/.dotfiles/fedora/install.sh`
-      （RPM Fusion・Mozc・SKK・時計まで入る）。再起動
+- [ ] B4. 起動後: このリポジトリを `~/.dotfiles` に clone して `~/.dotfiles/linux/install.sh`
+      （RPM Fusion・fcitx5 の Mozc と SKK（切り替え Alt+`）・時計・WezTerm（COPR、7 日待ち）・kanata（CapsLock）・
+      COSMIC の Super+T を WezTerm に、まで入る）。再起動（入力メソッドと uinput のグループのため）
 - [ ] B5. `~/.dotfiles/fedora/portable-usb.sh`。最後の `data` でウィザードを開き、データ用 1TB を
       `/data` に「起動時にマウント」、オプションに `nofail,x-systemd.device-timeout=10s`
 - [ ] B6. 内蔵ディスクを戻し、BIOS の起動順で USB SSD を選んで起動。別の PC でも起動を試す。
       Windows を起動して時計がずれていないことも確かめる
-- [ ] B7. SSH: GNOME のエージェントに `ssh-add`（鍵はバックアップから。Windows の鍵は使えない）
+- [ ] B7. SSH: デスクトップのエージェントに `ssh-add`（鍵はバックアップから。Windows の鍵は使えない）。COSMIC に
+      gcr-ssh-agent / gnome-keyring の SSH が入っているか確かめ、無ければ `.config/zsh/ssh-agent.zsh` の rc 起動
+- [ ] B8. キーの確認（docs/keybindings.md）: WezTerm の Leader（Ctrl+Space）、Ctrl+h/j/k/l の Neovim とのペイン移動、
+      Alt+` の日本語入力、CapsLock（タップで Esc・押したままで Ctrl）、COSMIC の Super+T
 
 ## 未検証・要確認（このリポジトリを作った時点）
 
@@ -104,7 +118,6 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 
 - パッケージ名: `google-noto-sans-mono-cjk-vf-fonts`、`tree-sitter-cli`、`python3-neovim`、`eza`、
   `man-pages-ja` が Fedora 43 にあるか（無ければ `--skip-unavailable` で飛ばされ、警告が出る）
-- lazygit の COPR（`dejan/lazygit`）がまだ配布されているか
 - `migrate`: `wsl.exe -d <旧> -- tar ... | tar x` のバイナリが interop を通して壊れないか
 - `keys`: `ssh-add.exe` のパスフレーズ入力が WSL の端末から通るか、`ssh-add.exe -l` の指紋（SHA256）と
   `ssh-keygen -lf` の指紋の書式が一致して登録済みを飛ばせるか
@@ -123,11 +136,36 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 - WSL で `systemctl --user` が使えるか（使えなければ `.config/zsh/ssh-agent.zsh` の rc 起動に落ちる）
 - `portable-usb.sh` の `disk_of`（LUKS・btrfs のサブボリュームを辿れるか）
 
+### 2026-12-01（3）で足したもの（Windows・WezTerm・7 日待ち）
+
+確かめたこと: WezTerm（nightly 20261129）が設定を読み、HackGen が使え、Leader の表が出る。プラグインがロックの
+commit になる。システム情報の取得（`glue/sysinfo.ps1`）。LazyVim がロックの版で入り、Mason のレジストリが
+固定のタグになる。antidote v2.3.0 が `preset:… pin:…` の commit で clone する。winget の 7 日待ち（`update.ps1 -DryRun`）。
+Windows Terminal の設定の足し方（今の設定のコピーで）。PowerShell のプロファイルの OSC 7 / 133。zsh の OSC 7 /
+133 / DOTFILES_CMD。kanata の設定（`--check`）。Linux の `pin_fetch`（sha256）と fcitx5 の書き換え（Fedora の WSL で）。
+`bash -n`・PowerShell 7 と 5.1 の構文。この PC での `setup.ps1` の実行（`$PROFILE` が読まれ STARSHIP_CONFIG・EDITOR が入る、
+Windows Terminal の既定が PowerShell 7、kanata がサインイン時の起動に登録、Find My Mouse が 3）。
+
+- WezTerm: 実際の GUI での Leader の表（記号のキー `|` `<` `!` `(` が Shift なしで効くか）、Ctrl+h/j/k/l の
+  Neovim とのペイン移動（WSL の中の Neovim から OSC 1337 が WezTerm の ConPTY を通るか）、harbor のセッションの
+  保存と復元（強制終了のときに `harbor/sessions` を作れなかった。setup.ps1 が先に作る）、mosaic のバーの表示、
+  通知（DOTFILES_CMD）、Awake（PowerToys の settings.json を書き換えて切り替わるか）
+- `windows/setup.ps1` を通しで（まっさらな Windows、Windows PowerShell 5.1 から）。この PC では PowerShell 7 から
+  全ステップを実行した（winget の導入中に呼んだ側のプロセスが終わることがあり、途中から 1 つずつ入れた。別プロセス化で直ったかは未確認）
+- `windows/update.ps1` の winget の実際の更新（7 日後）、`Update-WinGetPackage -Version`
+- PowerToys: Find My Mouse の `activation_method: 3`（PowerToys が開いているときに書き換えて効くか）、
+  Keyboard Manager の CapsLock（同じキーに「常に Ctrl」と「単独で Esc」を付けたときの動き）
+- kanata（Windows）: GUI 版がサインイン時に起動するか、IME（Alt+`）や Ctrl+Space とぶつからないか
+- Ubuntu: `linux/install.sh` を Ubuntu 24.04 の WSL で通しで（パッケージ名 `eza` `manpages-ja` `python3-pynvim`、
+  Node.js の版（apt の 18）で codex が動くか、npm の版が古いと `min-release-age` を無視すること）
+- Fedora COSMIC: COPR の `wezfurlong/wezterm-nightly` の名前と `dnf repoquery --queryformat '%{buildtime}'`、
+  `system_actions` の書式（`{ Terminal: "wezterm", }`）、fcitx5 の自動起動、kanata の uinput の権限、
+  `portable-usb.sh` の `data` が COSMIC で開くディスクのアプリ
+- `nvim_ui_send`（Neovim 0.12）で IS_NVIM が WezTerm に届くか
+
 ## 後回し
 
 - `weather_cache.sh` の定期実行（systemd ユーザータイマー）。starship の `custom.weather` が使う
-- starship の `custom.winget`（PowerShell 前提で Linux では動かない）を消すか WSL 用に直す
-- LazyVim の Extras（`:LazyExtras` で選ぶと `.config/nvim/lazyvim.json` ができるのでコミット）と
-  `lazy-lock.json` のコミット
+- LazyVim の Extras（`:LazyExtras` で選ぶと `.config/nvim/lazyvim.json` ができるのでコミット）
 - ネイティブで、Neovim のノーマルモードに戻ったら IME をオフにする設定
 - dotfiles の管理を chezmoi に移すか（今はシンボリックリンク）

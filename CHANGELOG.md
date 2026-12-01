@@ -2,6 +2,53 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-01（4）
+
+- `windows/setup.ps1` をこの PC で実行して見つけた問題を直した:
+  - `$PROFILE` に書く 1 行の行末コメントが閉じ括弧 `}` まで消し、プロファイルが読まれなかった。コメントを外し、
+    前に setup.ps1 が書いた古い中身は退避せずに書き直すようにした
+  - 実行ポリシー: Process スコープが優先されて `Set-ExecutionPolicy` が例外になる → 結果（CurrentUser が RemoteSigned か）で判断
+  - kanata の `--check` の結果を、GUI 版でも終了コードが取れるように `Start-Process -Wait` で見る
+  - 入れたばかりの nvim などが見つかるように、始めに PATH を読み直す（`update.ps1` も）
+- `windows/lib/winget.ps1`: `winget install` を別のプロセスで動かして待つ（直接呼ぶと、出力をパイプしているときに
+  呼んだ側の PowerShell ごと終わることがあった）。ログは一時フォルダに置き、最後の数行だけ出す
+- `windows/profile.ps1`: PSReadLine の予測の表示は、出力をリダイレクトしていないときだけ有効にする（`pwsh -Command` で例外になった）
+
+## 2026-12-01（3）
+
+- `windows/` を追加: `setup.ps1`（Windows PowerShell 5.1 から始めて PowerShell 7 で続ける。winget のアプリ・HackGen・
+  リンク・`$PROFILE`・Windows Terminal・スタートメニュー・PowerToys・CapsLock・WezTerm・LazyVim）と `update.ps1`
+- `windows/packages.psd1`: winget のアプリ（VS Code とランタイム類は除く。クリエイティブ・ゲーム・NZXT・Yamaha は `-With`）
+- `windows/profile.ps1`: 今の PowerShell のプロファイルを移した（JetBrainsMono をやめ HackGen、starship は dotfiles の設定、
+  依存の自動導入は setup.ps1 へ、端末との連携 OSC 7 / OSC 9;9 / OSC 133 / DOTFILES_CMD を追加）
+- `windows/terminal/dotfiles.json`: Windows Terminal に足す設定（既定 PowerShell 7、Catppuccin Mocha、WezTerm とそろえたキー、
+  前のタブを戻す、Rancher などのプロファイルを隠す、WSL は Linux のホームで開く）
+- 職場用: `~/.config/dotfiles/profile.json`（`-Work -Allow ...`）で PowerToys・kanata・WezTerm などを許可されたものだけに。
+  通らなかったときの代わりを `docs/work-fallbacks.md` と `windows/vscode/keybindings.json` に
+- `.config/wezterm/` を追加: KevinSilvester/wezterm-config を土台に、sravioli の harbor・chord・mosaic・lantern、
+  Neovim とのペイン移動（`glue/nav.lua`）、WSL・SSH のドメイン、起動メニュー、PowerToys Awake、Windows のシステム情報、
+  通知、エクスプローラーで開く。Leader は Ctrl+Space
+- `.config/nvim`: smart-splits.nvim（v2.1.1-final に固定。端に着いたらユーザー変数で WezTerm に頼む）、IS_NVIM を立てる
+  `config/wezterm.lua`、lazy の更新の確認を止め lazy.nvim 自体も `lazy-lock.json` の版で、Mason のレジストリを固定
+- `.config/nvim/lazy-lock.json` をコミット（push から 7 日経った commit）
+- `.zsh_plugins.txt`: プラグインを `preset:… pin:…` で 7 日前の commit に固定（`kind:defer` が使う zsh-defer も）
+- `.config/zsh/wezterm.zsh` を追加: OSC 7・OSC 133（WezTerm と Windows Terminal）、終わったコマンドを WezTerm に知らせる
+- 7 日待ち（サプライチェーン対策）: `scripts/cooldown.lua`（ロックとピンを GitHub の push・公開の時刻で 7 日前の版に）、
+  `pins/releases.json`（GitHub のリリースの版と sha256）、`.config/wezterm/plugins-lock.json`、winget は初めて見てから 7 日、
+  npm は `--before` と `min-release-age`。説明は `docs/cooldown.md`
+- `linux/install.sh`・`linux/update.sh`・`linux/lib.sh` を追加: `fedora/install.sh` を移して Ubuntu（apt）にも対応。
+  Neovim（Ubuntu）・starship・lazygit・wsl2-ssh-agent・HackGen・antidote はピンの版を sha256 を確かめて入れる。
+  `Lazy! sync` をやめ `Lazy! restore`。lazygit の COPR と starship のインストーラをやめた
+- `linux/install.sh` に `wezterm`（COPR の nightly をビルドから 7 日）・`kanata`・`cosmic`（Super+T を WezTerm）を追加。
+  `native` は COSMIC でも fcitx5 にし、切り替えを Alt+` に
+- `fedora/install.sh` は `linux/install.sh` を呼ぶだけに
+- `.config/kanata/kanata.kbd` を追加: CapsLock を単独で Esc / 押したままで Ctrl（Windows と Linux で同じ）
+- `.config/starship.toml`: `custom.weather` は Linux だけ、`custom.winget` は Windows だけで pwsh に
+- `.gitattributes` を追加（改行は LF、`.cmd` `.bat` は CRLF）
+- `CLAUDE.md`: セットアップの場所（`linux/`・`windows/`）、7 日待ちの決まり、構文チェックに `linux/*.sh` と `windows/*.ps1` を足した
+- `docs/keybindings.md`・`docs/windows.md`・`docs/work-fallbacks.md`・`docs/cooldown.md` を追加、README・`docs/usage.md`
+  （Ubuntu の 1b、COSMIC）・計画（手順 B を COSMIC に、決めたこと、未検証）を更新
+
 ## 2026-12-01（2）
 
 - 前の変更の誤りを直した: 「VS Code 同梱の ripgrep を使う」は逆だった。Todo Tree などの拡張機能は VS Code 同梱の

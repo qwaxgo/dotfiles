@@ -1,7 +1,7 @@
 # セットアップ手順（usage）
 
 この dotfiles で Fedora を整える手順。WSL の Fedora と、USB SSD に入れたネイティブの Fedora の両方で、
-同じ `fedora/install.sh` を使う。なぜそうしたかは [fedora-plan.md](fedora-plan.md)。
+同じ `linux/install.sh`（前の `fedora/install.sh` も同じものを呼ぶ）を使う。職場の Ubuntu（WSL）も同じスクリプト（1b）。Windows 側は [windows.md](windows.md)。なぜそうしたかは [fedora-plan.md](fedora-plan.md)。
 
 - ディストロ（WSL の Fedora、または Fedora 本体）は先に自分で入れておく
 - スクリプトは自分のユーザーで実行する（root では動かない。必要な所だけ `sudo` のパスワードを聞く）
@@ -36,7 +36,7 @@ VS Code もつなぎ直すと、開発コンテナに転送されるのが wsl2-
 ```bash
 sudo dnf install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
-MIGRATE_FROM=archlinux ~/.dotfiles/fedora/install.sh
+MIGRATE_FROM=archlinux ~/.dotfiles/linux/install.sh
 ```
 
 `MIGRATE_FROM` は旧ディストロの名前（`wsl.exe -l -v` で確かめる）。初めての PC なら付けない。
@@ -62,11 +62,25 @@ ssh-agent に入れる（登録済みの鍵は飛ばす）。
 2. Windows Terminal を開き直し、設定 > Fedora のプロファイル > 外観 > フォントを **HackGen Console NF** にする
 3. VS Code: 「WSL: Connect to WSL using Distro...」で Fedora を選び、プロジェクトを開いて「コンテナーで再度開く」
 
+## 1b. 職場の Ubuntu LTS（WSL）
+
+Windows 側を先に（[windows.md](windows.md) の `setup.ps1 -Work`）。WSL に Ubuntu を入れて、ユーザーを作ってから、Ubuntu の中で:
+
+```bash
+sudo apt install -y git
+git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
+~/.dotfiles/linux/install.sh
+```
+
+Fedora と同じステップ（パッケージは apt。Neovim・starship・lazygit は `pins/releases.json` のリリースを入れる。
+Ubuntu の fd・bat は名前が違うので `~/.local/bin` に `fd`・`bat` を作る）。端末は Windows Terminal（WezTerm の許可が
+出たら WezTerm の WSL ドメイン）。更新は `~/.dotfiles/linux/update.sh`。
+
 ## 2. ネイティブの Fedora（USB SSD: 起動用 500GB / データ用 1TB）
 
 ### 2-1. インストール（Anaconda。ディスクの操作はここだけ、手で）
 
-1. Fedora Media Writer でインストール用 USB メモリを作る
+1. Fedora Media Writer でインストール用 USB メモリを作る（**Fedora COSMIC**。デスクトップは COSMIC を使う）
 2. **内蔵ディスクを外すか、BIOS で無効にする**。こうしないと Anaconda が内蔵ディスクの EFI パーティションを
    使い、USB SSD だけ持ち出しても起動しなくなる
 3. インストール先で**起動用 500GB だけ**を選び、手動パーティション設定:
@@ -78,7 +92,7 @@ ssh-agent に入れる（登録済みの鍵は飛ばす）。
 ```bash
 sudo dnf install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
-~/.dotfiles/fedora/install.sh        # 終わったら再起動（入力メソッドのため）
+~/.dotfiles/linux/install.sh        # 終わったら再起動（入力メソッドと kanata のグループのため）
 ~/.dotfiles/fedora/portable-usb.sh   # ほかの PC でも起動できるように
 ```
 
@@ -91,18 +105,20 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 
 ### 2-3. 仕上げ
 
-1. 端末（GNOME Terminal / Ptyxis / Konsole）のフォントを **HackGen Console NF** にする
-2. 日本語入力: GNOME は 設定 > キーボード > 入力ソース に「日本語 (Mozc)」「日本語 (SKK)」を足す。
-   KDE は システム設定 > キーボード > 仮想キーボード で Fcitx 5 を選び、fcitx5-configtool で Mozc と SKK を足す
-3. 内蔵ディスクを戻し、BIOS の起動メニューで USB SSD を選んで起動する。ほかの PC でも試す
-4. Windows を起動して、時計がずれていないことを確かめる（Fedora は RTC を現地時刻で持つ設定にしてある）
-5. SSH 鍵はデスクトップのエージェントに `ssh-add`（鍵はバックアップから。Windows の ssh-agent は使えない）
+1. 端末は WezTerm（ステップ `wezterm`。Super+T で開く: ステップ `cosmic`）。フォントは設定済み
+2. 日本語入力: COSMIC（と KDE）は fcitx5。`fcitx5-configtool` で Mozc と SKK を足す。切り替えは Alt+`
+   （ステップ `native` が設定。Windows と同じ）。GNOME は 設定 > キーボード > 入力ソース に「日本語 (Mozc)」「日本語 (SKK)」
+3. CapsLock は単独で Esc / 押したままで Ctrl（kanata。ステップ `kanata`）。ログインし直すと効く
+   （`systemctl --user status kanata`）
+4. 内蔵ディスクを戻し、BIOS の起動メニューで USB SSD を選んで起動する。ほかの PC でも試す
+5. Windows を起動して、時計がずれていないことを確かめる（Fedora は RTC を現地時刻で持つ設定にしてある）
+6. SSH 鍵はデスクトップのエージェントに `ssh-add`（鍵はバックアップから。Windows の ssh-agent は使えない）
 
 ## 3. ステップと環境変数
 
 ```bash
-~/.dotfiles/fedora/install.sh                # このマシンに要るステップを全部
-~/.dotfiles/fedora/install.sh zsh link       # 指定したステップだけ
+~/.dotfiles/linux/install.sh                # このマシンに要るステップを全部
+~/.dotfiles/linux/install.sh zsh link       # 指定したステップだけ
 ```
 
 | ステップ | 内容 | WSL | ネイティブ |
@@ -112,22 +128,26 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `fonts` | HackGen Console NF | | ○ |
 | `zsh` | antidote・starship・zoxide・eza、ログインシェルを zsh に | ○ | ○ |
 | `link` | dotfiles を `~` にリンク | ○ | ○ |
-| `lazyvim` | Neovim・LazyVim・lazygit、プラグインの初回導入 | ○ | ○ |
+| `lazyvim` | Neovim（Ubuntu はピンのリリース）・LazyVim・lazygit（ピンのリリース）、プラグインを `lazy-lock.json` の版で | ○ | ○ |
 | `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
 | `docker` | Docker Engine（既に使えれば飛ばす）。WSL では Windows 側の認証ヘルパーを使わない `~/.docker/config.json` | ○ | ○ |
 | `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5）。WSL では VS Code の Todo Tree が dnf の rg を使う設定 | ○ | ○ |
-| `windows` | Windows 側: ssh-agent サービス・HackGen Console NF・win32yank・PowerShell 7 | ○ | |
+| `windows` | Windows 側: ssh-agent サービス（フォント・win32yank・PowerShell 7 は Windows の `setup.ps1`。無ければ知らせる） | ○ | |
 | `migrate` | 旧ディストロから設定（`MIGRATE_FROM` があるときだけ） | ○ | |
 | `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
 | `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継。PowerShell 7 で動かす） | ○ | |
-| `native` | RPM Fusion・コーデック・Mozc と SKK・RTC を現地時刻に | | ○ |
+| `native` | RPM Fusion・コーデック・Mozc と SKK（fcitx5 の切り替えは Alt+`）・RTC を現地時刻に（Fedora だけ） | | ○ |
+| `wezterm` | WezTerm（作者の COPR の nightly。ビルドから 7 日経った版）とプラグイン | | ○ |
+| `kanata` | CapsLock を単独で Esc / 押したままで Ctrl（uinput の権限と systemd のユーザーサービス） | | ○ |
+| `cosmic` | COSMIC の Super+T を WezTerm に | | ○ |
 
 | 環境変数 | 意味 |
 |---|---|
 | `MIGRATE_FROM=<ディストロ>` | `migrate` と `keys` の移行元 |
 | `SSH_KEYS="鍵1 鍵2"` | `keys` で Windows の ssh-agent に入れる鍵（`~/.ssh` からの名前） |
 | `SKIP_OS_CHECK=1` | Fedora 以外（移行前の Arch）でも動かす。使ってよいのは `link windows keys wsl` だけ |
-| `IM=ibus` / `IM=fcitx5` | 日本語入力の仕組み（既定: GNOME は ibus、それ以外は fcitx5） |
+| `IM=ibus` / `IM=fcitx5` | 日本語入力の仕組み（既定: GNOME は ibus、それ以外（COSMIC・KDE）は fcitx5） |
+| `FORCE=1` | ピンの版と同じでも入れ直す（Neovim・starship・lazygit・kanata・HackGen など） |
 
 ## 4. Claude Code と Codex の切り替え（`ai`）
 
@@ -206,7 +226,7 @@ WSL・systemd・デスクトップに関わらないステップだけを、使�
 docker run --rm -it -v ~/src/dotfiles:/dotfiles:ro fedora:43 bash -c '
   dnf install -y sudo && useradd -m -G wheel tester &&
   echo "tester ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/tester &&
-  su - tester -c "/dotfiles/fedora/install.sh base locale zsh link lazyvim ai"'
+  su - tester -c "/dotfiles/linux/install.sh base locale zsh link lazyvim ai"'
 ```
 
 コンテナの中は WSL ではなく「ネイティブ」と判定される（`/.dockerenv` を見る）。読み取り専用で
