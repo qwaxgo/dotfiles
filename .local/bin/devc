@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# devc: リポジトリの開発コンテナ（.devcontainer/）を VS Code なしで使う。中で LazyVim を開く。
+#   devc [nvim] [ファイル...]   コンテナを起動し（無ければ作り）、中で nvim（既定）
+#   devc sh                     中で zsh（無ければ bash）
+#   devc exec <コマンド...>     中でコマンド
+#   devc up                     起動だけ（無ければ作る）
+#   devc rebuild                作り直す（devcontainer.json や Dockerfile を変えたとき）
+#   devc stop                   止める
+#   devc status                 コンテナの状態
+# リポジトリの中ならどこで実行してもよい（.devcontainer のある所まで上へ探す）。
+#
+# VS Code との互換: コンテナは公式の devcontainer CLI（@devcontainers/cli。fedora/install.sh のステップ devc）
+# が作る。VS Code の Dev Containers と同じ devcontainer.json を読み、同じラベルを付けるので、devc で作った
+# コンテナを VS Code の「コンテナーで再度開く」でもそのまま使える（逆も可）。リポジトリ側は変えない。
+#   - SSH: VS Code は自分でエージェントを転送する。devc はホストの SSH_AUTH_SOCK のフォルダをコンテナの
+#     /tmp/host-ssh-agent にマウントする（作るときだけ付けられるので、VS Code が作ったコンテナでは
+#     devc rebuild するまで鍵が見えない）
+#   - Neovim: コンテナの ~/.local に Neovim と tree-sitter（GitHub のリリース）を入れ、ホストの
+#     ~/.config/nvim を毎回コンテナの ~/.config/nvim へ写す。プラグインはコンテナの中で入る
+#     （作り直すと入れ直し）。クリップボードは OSC 52（.config/nvim/lua/config/options.lua）
+set -euo pipefail
+
+AGENT_DIR=/tmp/host-ssh-agent
+
+die()  { printf '\033[1;31mdevc:\033[0m %s\n' "$*" >&2; exit 1; }
+note() { printf '\033[1;34mdevc:\033[0m %s\n' "$*" >&2; }
+
+command -v devcontainer >/dev/null 2>&1 \
+  || die "devcontainer CLI が無い: npm install -g @devcontainers/cli（fedora/install.sh devc）"
+command -v docker >/dev/null 2>&1 || die "docker が無い"
+
+# .devcontainer/devcontainer.json か .devcontainer.json のある所まで上へ
+find_workspace() {
+  local d=$PWD
+  while :; do
+    if [[ -f $d/.devcontainer/devcontainer.json || -f $d/.devcontainer.json ]]; then
+      printf '%s\n' "$d"; return 0
+    fi
+    [[ $d == / ]] && return 1
+    d=$(dirname "$d")
+  done
+}
+WS=$(find_workspace) || die "$PWD とその上に .devcontainer/devcontainer.json が無い"
+
+# ホストの ssh-agent のソケットが入ったフォルダ。$XDG_RUNTIME_DIR そのもの（VS Code などのソケットもある）
+# や /tmp はマウントしない
+agent_dir() {
+  [[ -S ${SSH_AUTH_SOCK:-} ]] || return 1
+  local d
+  d=$(dirname "$(readlink -f "$SSH_AUTH_SOCK")")
+  [[ $d != "${XDG_RUNTIME_DIR:-/run/user/$UID}" && $d != /tmp ]] || return 1
+  printf '%s\n' "$d"
+}
+
+# devcontainer up。結果（JSON）から CID・RUSER・RWS を取る
+up() {
+  local args=(--workspace-folder "$WS") out d
+  if d=$(agent_dir); then
+    args+=(--mount "type=bind,source=$d,target=$AGENT_DIR")
+  else
+    note "ssh-agent のソケットが専用のフォルダに無い（SSH_AUTH_SOCK=${SSH_AUTH_SOCK:-}）: コンテナで鍵は使えない"
+  fi
+  # 動いているコンテナに繋ぐだけのときはログを隠す（失敗したら出す）。作る・起動するときは出す
+  UP_LOG=$(mktemp)
+  trap 'rm -f "$UP_LOG"' EXIT
+  if [[ -z $(docker ps -q --filter "label=devcontainer.local_folder=$WS") || $# -gt 0 ]]; then
+    out=$(devcontainer up "${args[@]}" "$@" | tail -1) || true
+  else
+    out=$(devcontainer up "${args[@]}" 2>"$UP_LOG" | tail -1) || true
+  fi
+  if [[ $(jq -r .outcome 2>/dev/null <<<"$out") != success ]]; then
+    cat "$UP_LOG" >&2
+    die "devcontainer up に失敗: $out"
+  fi
+  CID=$(jq -r .containerId <<<"$out")
+  RUSER=$(jq -r .remoteUser <<<"$out")
+  RWS=$(jq -r .remoteWorkspaceFolder <<<"$out")
+}
+
+# コンテナの中のコマンドに渡す環境変数（devcontainer exec の --remote-env）
+remote_env() {
+  REMOTE_ENV=()
+  local d
+  if d=$(agent_dir); then
+    if docker exec "$CID" test -S "$AGENT_DIR/$(basename "$SSH_AUTH_SOCK")" 2>/dev/null; then
+      REMOTE_ENV+=(--remote-env "SSH_AUTH_SOCK=$AGENT_DIR/$(basename "$SSH_AUTH_SOCK")")
+    else
+      note "このコンテナには ssh-agent がマウントされていない（VS Code が作ったものなど）: 鍵を使うなら devc rebuild"
+    fi
+  fi
+}
+
+# いまのフォルダに当たるコンテナの中のフォルダ
+remote_cwd() {
+  local rel=${PWD#"$WS"}
+  printf '%s\n' "$RWS$rel"
+}
+
+# コンテナに Neovim と tree-sitter を入れ（入っていれば何もしない）、ホストの nvim の設定を写す
+bootstrap_nvim() {
+  docker exec -i -u "$RUSER" "$CID" sh -s <<'EOF'
+set -e
+case $(uname -m) in
+  x86_64) nv=x86_64 ts=x64 ;;
+  aarch64|arm64) nv=arm64 ts=arm64 ;;
+  *) echo "devc: このアーキテクチャ（$(uname -m)）の Neovim は入れられない" >&2; exit 1 ;;
+esac
+mkdir -p "$HOME/.local/bin" "$HOME/.local/opt"
+if [ ! -x "$HOME/.local/opt/nvim/bin/nvim" ]; then
+  echo "devc: コンテナに Neovim を入れる" >&2
+  tmp=$(mktemp -d)
+  curl -fsSL "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-$nv.tar.gz" | tar xz -C "$tmp"
+  rm -rf "$HOME/.local/opt/nvim"
+  mv "$tmp/nvim-linux-$nv" "$HOME/.local/opt/nvim"
+  rm -rf "$tmp"
+fi
+ln -sfn "$HOME/.local/opt/nvim/bin/nvim" "$HOME/.local/bin/nvim"
+# nvim-treesitter がパーサーを作るのに使う
+if [ ! -x "$HOME/.local/bin/tree-sitter" ]; then
+  echo "devc: コンテナに tree-sitter を入れる" >&2
+  curl -fsSL "https://github.com/tree-sitter/tree-sitter/releases/latest/download/tree-sitter-linux-$ts.gz" \
+    | gunzip > "$HOME/.local/bin/tree-sitter.new"
+  chmod 755 "$HOME/.local/bin/tree-sitter.new"
+  mv "$HOME/.local/bin/tree-sitter.new" "$HOME/.local/bin/tree-sitter"
+fi
+for t in git rg gcc make unzip node; do
+  command -v "$t" >/dev/null 2>&1 || echo "devc: コンテナに $t が無い（LazyVim の一部が動かない）" >&2
+done
+EOF
+  local cfg
+  cfg=$(readlink -f "${XDG_CONFIG_HOME:-$HOME/.config}/nvim")
+  [[ -d $cfg ]] || die "ホストに nvim の設定（~/.config/nvim）が無い"
+  tar -C "$cfg" -cf - . | docker exec -i -u "$RUSER" "$CID" sh -c \
+    'rm -rf "$HOME/.config/nvim" && mkdir -p "$HOME/.config/nvim" && tar -C "$HOME/.config/nvim" -xf -'
+}
+
+# devcontainer exec（devcontainer.json の remoteEnv・remoteUser を反映）でいまのフォルダから実行
+run_in() {
+  remote_env
+  devcontainer exec --workspace-folder "$WS" "${REMOTE_ENV[@]}" \
+    sh -c 'cd "$1" 2>/dev/null || cd "$2"; shift 2; PATH="$HOME/.local/bin:$PATH"; export PATH; exec "$@"' \
+    devc "$(remote_cwd)" "$RWS" "$@"
+}
+
+cmd=${1:-nvim}
+[[ $# -gt 0 ]] && shift
+case $cmd in
+  nvim|vim|v)
+    up
+    bootstrap_nvim
+    run_in nvim "$@"
+    ;;
+  sh|shell|zsh)
+    up
+    run_in sh -c 'if command -v zsh >/dev/null 2>&1; then exec zsh -l; else exec bash -l; fi'
+    ;;
+  exec)
+    [[ $# -gt 0 ]] || die "devc exec <コマンド...>"
+    up
+    run_in "$@"
+    ;;
+  up)
+    up "$@"
+    note "$CID（ユーザー $RUSER、$RWS）"
+    ;;
+  rebuild)
+    up --remove-existing-container "$@"
+    note "作り直した: $CID"
+    ;;
+  stop)
+    ids=$(docker ps -q --filter "label=devcontainer.local_folder=$WS")
+    [[ -n $ids ]] && docker stop $ids >/dev/null && note "止めた" || note "動いていない"
+    ;;
+  status)
+    docker ps -a --filter "label=devcontainer.local_folder=$WS" \
+      --format 'table {{.ID}}\t{{.Status}}\t{{.Image}}\t{{.Names}}'
+    ;;
+  -h|--help|help)
+    sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
+    ;;
+  *)
+    # devc ファイル名 → nvim ファイル名
+    up
+    bootstrap_nvim
+    run_in nvim "$cmd" "$@"
+    ;;
+esac
