@@ -46,7 +46,8 @@ success_symbol = "[➜](bold green)"
 error_symbol = "[➜](bold red)"
 
 [custom.weather]
-# catコマンドは非常に高速なため、ラグは発生しない
+# catコマンドは非常に高速なため、ラグは発生しない（Linux だけ。Windows は下の custom.winget）
+os = "linux"
 command = "cat /tmp/weather_cache"
 when = "test -f /tmp/weather_cache"
 format = "[$symbol $output]($style) "
@@ -56,9 +57,11 @@ symbol = "⛅"
 shell = ["bash", "--noprofile", "--norc"]
 
 [custom.winget]
+# 7 日待ちの winget の更新の数（windows/update.ps1 が書く。Windows だけ）
+os = "windows"
 command = "Get-Content $env:TEMP\\winget_updates -ErrorAction SilentlyContinue"
 when = "Test-Path $env:TEMP\\winget_updates"
 symbol = "📦 "
 format = "[$symbol$output]($style) "
 style = "bold blue"
-shell = ["powershell", "-NoProfile"]
+shell = ["pwsh", "-NoProfile", "-NoLogo"]

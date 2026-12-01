@@ -1,0 +1,27 @@
+;; kanata（キーの割り当てを変えるソフト）の設定。Windows と Linux（Fedora COSMIC）で同じものを使う。
+;;   Windows: windows/setup.ps1 が入れ、サインイン時に起動する
+;;   Linux:   linux/install.sh のステップ kanata（systemd のユーザーサービス）
+;;
+;; CapsLock: 単独で押して離すと Esc、押したまま他のキーと使うと Ctrl。
+;;   Keychron の側で同じ割り当て（LCTL_T(KC_ESC)）にしてあるときは、キーボードが Esc / Ctrl を送ってくるので、
+;;   ここは何もしない（CapsLock が来ないため）。どちらか片方だけでも同じに動く。
+;;   kanata が使えない所の代わり: docs/work-fallbacks.md
+;; 本物の CapsLock は使わない（要るときは kanata を止める）。
+
+(defcfg
+  ;; ここに書いていないキーは触らない
+  process-unmapped-keys no
+)
+
+(defsrc
+  caps
+)
+
+(defalias
+  ;; 200ms より短く押して離せば Esc。押している間に他のキーを押せば、すぐ Ctrl（Ctrl+C などが速く打てる）
+  cap (tap-hold-press 200 200 esc lctl)
+)
+
+(deflayer base
+  @cap
+)
