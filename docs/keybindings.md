@@ -58,13 +58,48 @@
 | `?` | キーの一覧 | | Space | コマンドを検索して実行 |
 | Ctrl+Space | Ctrl+Space をそのまま送る（LazyVim の補完など） | | Ctrl+h/j/k/l | そのまま送る（隣にペインがあってもシェルの Ctrl+K を使う） |
 
+## Leader の代わりの 1 回で押すキー（WezTerm と Windows Terminal の両方）
+
+Windows Terminal には Leader（2 段のキー）が無いので、よく使う Leader の操作は **Alt+Shift+＜Leader の後のキー＞**
+でもできるようにした。WezTerm でも同じキーが効くので、職場で WezTerm が使えなくても指の動きは同じ。
+
+| キー | 動き | WezTerm の Leader |
+|---|---|---|
+| Alt+Shift+- / Alt+Shift+= | 下に / 右に分割 | `-` / `\` |
+| Alt+Shift+z | 最大化 | `z` |
+| Alt+Shift+x | ペインを閉じる | `x` |
+| Alt+Shift+c | 新しいタブ | `c` |
+| Alt+Shift+n / Alt+Shift+b | 次 / 前のタブ | `n` / `b` |
+| Alt+Shift+r | タブの名前 | `,` |
+| Alt+Shift+, / Alt+Shift+. | タブを左 / 右へ | `<` / `>` |
+| Alt+Shift+l | 起動先（Windows Terminal は新しいタブのメニュー） | `l` |
+| Alt+Shift+[ | コピーモード（Windows Terminal はマーク モード） | `[` |
+| Alt+Shift+/ | 検索 | `/` |
+
+ワークスペース・セッション（harbor）、ペインを選ぶ、URL を選ぶ、などは Windows Terminal に同じ機能が無い。
+
 ## Windows Terminal（`windows/terminal/dotfiles.json`）
 
-既定のキーに、WezTerm とそろえるものを足した: Alt+Shift+z（最大化）、Ctrl+Shift+↑/↓（前 / 次のプロンプト）、
-Alt+1..9（タブ）。分割（Alt+Shift+- / =）、移動（Alt+矢印）、大きさ（Alt+Shift+矢印）、コピー・貼り付けは
+WezTerm に近づけた: 配色（Catppuccin Mocha）・フォント・余白（4, 6, 4, 4）・四角のカーソル・スクロールバー・
+閉じるときに確かめない・履歴 20000 行。既定のキーに、WezTerm とそろえるものを足した: 上の Alt+Shift のキー、
+Ctrl+Shift+↑/↓（前 / 次のプロンプト）、Alt+1..9（タブ）。分割（Alt+Shift+- / =）、移動（Alt+矢印）、大きさ（Alt+Shift+矢印）、コピー・貼り付けは
 Windows Terminal の既定のまま。Ctrl+h/j/k/l と Alt+h/j/k/l は Neovim とシェルに渡す（Windows Terminal は
 Neovim が動いているかを判断できないため。Neovim の中のウィンドウ移動は同じキーで動く）。
 閉じたときのタブとペインは、次に開いたとき戻る（`firstWindowPreference: persistedWindowLayout`）。
+
+## Zed（職場で Neovim が通らなかったとき。`.config/zed/keymap.json`）
+
+pridees/zed-vim-keymapping（LazyVim の既定に近いキー）から AI のキーを外し、LazyVim に足したキーを入れた。
+`Space` が Leader で、`Space Space`（ファイル）、`Space e`（ファイルの一覧）、`Space s g`（検索）、`Space c a/r/f`
+（コード アクション・名前の変更・整形）、`H`/`L`（前 / 次のタブ）、`gd`/`gr` などは LazyVim と同じ。
+早見表: https://pridees.github.io/zed-vim-keymapping/（AI のキーは載っているが、ここでは外してある）
+
+| キー | 動き |
+|---|---|
+| Ctrl+h/j/k/l | ペインを移動（端末のパネルの中でも） |
+| Alt+h/j/k/l | ペインの大きさ（ノーマルモード・端末）。挿入・ビジュアルモードの Alt+j/k は行の移動 |
+| Ctrl+w H/J/K/L | ペインの入れ替え（Zed の Vim の既定） |
+| Ctrl+/ | 端末のパネル（LazyVim と同じ） |
 
 ## Neovim（LazyVim に足したもの）
 

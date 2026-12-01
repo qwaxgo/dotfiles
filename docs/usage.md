@@ -79,7 +79,7 @@ Ubuntu の fd・bat は名前が違うので `~/.local/bin` に `fd`・`bat` を
 
 許可（allow）は、Windows 側の `setup-work.ps1` が書いた `profile.json` を読む。職場では最低限のもの（`linux/packages-work.sh`。
 自宅の一覧は読まない）だけ入れ、Neovim と LazyVim は `nvim` と `lazyvim` の両方の許可があるときだけ、lazygit・Claude Code・
-Codex は許可があるときだけ、devc は `nvim`・`lazyvim`・`rancher` の全部があるときだけ。Docker Engine は入れない（コンテナは
+Codex は許可があるときだけ（職場の Claude Code は会社の Amazon Bedrock を使う設定にする。リージョンと認証は会社の手順で）、devc は `nvim`・`lazyvim`・`rancher` の全部があるときだけ。Docker Engine は入れない（コンテナは
 Rancher Desktop の WSL 統合）。詳しくは [work-fallbacks.md](work-fallbacks.md)。Windows 側に `profile.json` が無いときは
 `install-work.sh` が許可の表を聞く。この PC が自宅として設定してあると（`profile.json` が home）、`install-work.sh` は止まる。
 

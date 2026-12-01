@@ -5,7 +5,8 @@
 セキュリティと開発の業務に関係ないものは一切入れない（連絡は会社の Teams なので Discord・Slack も入れない）。
 Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive など）は会社が管理しているので、スクリプトでは扱わない。
 シャドー IT・シャドー AI・BYOAI にしない: 許可の無いものは入れず、入れたものでも AI の機能・自動更新・利用状況の送信は切る
-（PowerToys の「高度な貼り付け」、Zed の AI）。AI のツール（Claude Code・Codex）は選定と申請しだい。
+（PowerToys の「高度な貼り付け」、Zed の AI）。職場の AI は会社が決めたもの（Microsoft 365 Copilot・Cowork・
+Claude Code on Bedrock）で、それ以外（Codex・Zed の AI など）は届け出が要る。
 入れるものを足すとき（winget・apt・npm）は、迷えば本人に確かめてから。
 
 入口は自宅と別のファイル（`windows/setup-work.ps1`・`update-work.ps1`、`linux/install-work.sh`・`update-work.sh`）。
@@ -46,9 +47,9 @@ WezTerm も同じファイルを読む。許可が変わったら、もう一度
 | kanata | `kanata` | kanata | 下の「CapsLock」 |
 | GitHub CLI | `github` | gh（GitHub の SaaS 申請が通ったら） | ブラウザで GitHub |
 | Rancher Desktop | `rancher` | Rancher Desktop（Windows）。WSL 統合を ON にすると Ubuntu で docker が使える | VS Code の Dev Containers も使えない。Docker Hub を使うときは別に SaaS 申請 |
-| Claude Code | `claude` | Claude Code（Ubuntu。SaaS） | 入れない（選定と申請しだい） |
-| Codex CLI | `codex` | Codex CLI（Ubuntu。npm。SaaS） | 入れない（選定と申請しだい） |
-| Zed | `zed` | Zed（winget）。Neovim が通らなかったときの次の候補。AI（`disable_ai`・agent・編集の予測）・自動更新・利用状況の送信を切った設定を入れる（`.config/zed/settings.json`） | VS Code |
+| Claude Code on Bedrock | `claude` | Claude Code（Ubuntu）。`~/.claude/settings.json` の env に `CLAUDE_CODE_USE_BEDROCK=1`（会社の Amazon Bedrock）・`CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`・`DISABLE_AUTOUPDATER=1` を足す。`AWS_REGION` と AWS の認証は会社の手順で `~/.zshrc.local` などに（リポジトリに書かない） | 会社の Microsoft 365 Copilot・Cowork |
+| Codex CLI | `codex` | Codex CLI（Ubuntu。npm。OpenAI の SaaS。届け出が要る） | 入れない |
+| Zed | `zed` | Zed（winget）。Neovim が通らなかったときの次の候補。AI（`disable_ai`・agent・編集の予測）・自動更新・利用状況の送信を切った設定（`.config/zed/settings.json`）と、LazyVim に近いキー（`.config/zed/keymap.json`。AI のキーは外した。[keybindings.md](keybindings.md)） | VS Code |
 | Zoom | `zoom` | Zoom（申請や相手しだい） | 会社の Teams |
 | Microsoft.WinGet.Client | `winget-client` | PowerShell のモジュール（PowerShell Gallery）。`update-work.ps1` の winget の 7 日待ちに使う | winget の更新は手で（`winget upgrade`。7 日待ちは自分で） |
 | （`nvim`・`lazyvim`・`rancher` の全部） | | devcontainer CLI・devc（開発コンテナの中で LazyVim） | VS Code の Dev Containers |

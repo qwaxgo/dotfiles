@@ -40,14 +40,14 @@ PowerShell 7 が無ければ入れて、続きは PowerShell 7 で実行する�
 | `fonts` | HackGen Console NF（`pins/releases.json` の版を sha256 を確かめて、自分のユーザーに）。職場は allow に `font` があるときだけ（無ければ Windows Terminal は Cascadia Mono） |
 | `links` | `~/.config/wezterm`・`%LOCALAPPDATA%\nvim` を dotfiles に（ジャンクション） |
 | `pwsh` | `$PROFILE` に `windows/profile.ps1` を読む 1 行を書く（前のものは `~/.dotfiles-backup` へ）。実行ポリシーを RemoteSigned に |
-| `terminal` | Windows Terminal の設定に `windows/terminal/dotfiles.json` を足す（既定は PowerShell 7、フォント、Catppuccin Mocha、キー、前のタブを戻す。ほかの設定は残す。前の設定は `~/.dotfiles-backup` へ） |
+| `terminal` | Windows Terminal の設定に `windows/terminal/dotfiles.json` を足す（WezTerm に近づける: 既定は PowerShell 7、フォント、Catppuccin Mocha、余白・カーソル、Leader の代わりの Alt+Shift のキー、前のタブを戻す。ほかの設定は残す。前の設定は `~/.dotfiles-backup` へ） |
 | `shortcuts` | WezTerm の起動先（PowerShell、WSL のディストロごと）をスタートメニューに。PowerToys Run・コマンド パレットから開ける |
 | `ssh` | WinSSH-Pageant をサインイン時に起動（WinSCP が Windows の ssh-agent の鍵を Pageant 経由で使う）。ssh-agent サービスが止まっていれば案内（`lib/ssh.ps1`） |
 | `powertoys` | Find My Mouse を Win+Shift+F に（[keybindings.md](keybindings.md)）。職場は AI を使う「高度な貼り付け」を止める |
 | `capslock` | CapsLock を単独で Esc / 押したままで Ctrl（kanata、無理なら PowerToys。[work-fallbacks.md](work-fallbacks.md)） |
 | `wezterm` | WezTerm のプラグインをロックの版に |
 | `nvim` | LazyVim のプラグインを `lazy-lock.json` の版で入れる（職場は `nvim` と `lazyvim` の両方の許可） |
-| `zed` | Zed の設定に `.config/zed/settings.json` を混ぜる（AI・自動更新・送信を切る。Zed が入っているときだけ。`lib/zed.ps1`） |
+| `zed` | Zed の設定に `.config/zed/settings.json` を混ぜ（AI・自動更新・送信を切る）、キー `.config/zed/keymap.json`（LazyVim に近いキー）を置く。Zed が入っているときだけ（`lib/zed.ps1`） |
 | `wsl` | WSL のディストロがあるか（Linux 側は WSL の中で `linux/install-home.sh` / `install-work.sh`） |
 | `capslock-admin` | （`-Only` で指定したときだけ。管理者）Scancode Map で CapsLock → Ctrl |
 

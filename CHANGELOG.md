@@ -2,6 +2,17 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-01（5）
+
+- Zed のキー `.config/zed/keymap.json`: pridees/zed-vim-keymapping（MIT、commit 2ae574c、2026-11-13）の LazyVim に
+  近いキーから AI のキーを外し、LazyVim に足したキー（Alt+h/j/k/l の大きさ、挿入・ビジュアルの Alt+j/k）を入れた。
+  `windows/lib/zed.ps1` が `%APPDATA%\Zed\keymap.json` に置く（前のものは退避）
+- 職場の AI は会社が決めたもの（Microsoft 365 Copilot・Cowork・Claude Code on Bedrock）、それ以外は届け出。
+  職場の Claude Code は `~/.claude/settings.json` の env で Bedrock を使い、余計な通信と自動更新を切る（`linux/core/install.sh`
+  の `claude_bedrock`）。`allow.json` の claude・codex の説明も直した
+- Windows Terminal を WezTerm に近づけた（自宅・職場とも）: 余白・四角のカーソル・スクロールバー・閉じるときに確かめない。
+  Leader の代わりに Alt+Shift+＜Leader の後のキー＞（x c n b r , . l [ /）。WezTerm にも同じキーを足した
+
 ## 2026-12-01（4）
 
 - **入口を自宅用と職場用で分けた**（取り違えの事故を防ぐ）: Windows は `windows/setup-home.ps1` / `setup-work.ps1`・

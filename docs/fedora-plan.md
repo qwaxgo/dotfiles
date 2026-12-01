@@ -165,7 +165,9 @@ Windows Terminal の既定が PowerShell 7、kanata がサインイン時の起�
 - `nvim_ui_send`（Neovim 0.12）で IS_NVIM が WezTerm に届くか
 - 職場版（2026-12-01（4））: Zed の設定のキー（`disable_ai`・`agent.enabled`・`features.edit_prediction_provider`・
   `auto_update`・`telemetry`）が今の Zed で効くか。WinSCP から WinSSH-Pageant 経由で鍵が見えるか（OpenSSH のある PC で）。
-  PowerToys の `enabled.AdvancedPaste = false` で高度な貼り付けが止まるか。
+  PowerToys の `enabled.AdvancedPaste = false` で高度な貼り付けが止まるか。Zed の keymap（Alt+h/j/k/l の
+  `vim::ResizePane*`、AI を外したあとの Space のキー）。Windows Terminal の Alt+Shift+, / . / [ / / が日本語配列で効くか。
+  職場の Claude Code が Bedrock（会社の AWS）で動くか。
   確かめたこと: サンドボックスで `setup-work.ps1 -Allow nvim,lazyvim,wezterm` を Windows PowerShell 5.1 から通しで
   （23.5 分、終了コード 0）。最低限のセットと Neovim・win32yank が入り、許可の無いもの（lazygit・PowerToys・gh・Rancher・
   Zoom・Zed・HackGen）は飛ばした。WezTerm（zip）が入り、LazyVim のプラグイン 34 個、WinSSH-Pageant はインストーラーが
