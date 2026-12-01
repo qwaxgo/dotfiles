@@ -1,0 +1,14 @@
+#!/bin/sh
+# wsl2-ssh-agent の --powershell-path に渡す PowerShell（fedora/install.sh のステップ wsl が unit に書く）。
+# PowerShell 7（pwsh.exe）を -NoProfile で使う。Windows PowerShell 5.1（5.1.26100.9818 で確認）は
+# `-Command -` で標準入力から読む行が 26 文字を超えると壊れ、wsl2-ssh-agent が送るスクリプトが構文エラーになり
+# 鍵が見えない（ssh-add -l が "communication with agent failed"）。
+# systemd から呼ばれると PATH に Windows のフォルダが無いので、置き場所を順に探す。WSL2_SSH_AGENT_PWSH で指定可
+for p in "${WSL2_SSH_AGENT_PWSH:-}" \
+         "$(command -v pwsh.exe 2>/dev/null)" \
+         "/mnt/c/Program Files/PowerShell/7/pwsh.exe" \
+         /mnt/c/Users/*/AppData/Local/Microsoft/WindowsApps/pwsh.exe; do
+  [ -n "$p" ] && [ -e "$p" ] && exec "$p" -NoProfile -NonInteractive "$@"
+done
+echo "wsl2-ssh-agent-pwsh: pwsh.exe が無い（winget install Microsoft.PowerShell）。Windows PowerShell 5.1 で試す" >&2
+exec /mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -NonInteractive "$@"

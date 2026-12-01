@@ -6,7 +6,7 @@
 #   ~/.dotfiles/fedora/install.sh zsh link                   # 指定したステップだけ
 #   SKIP_OS_CHECK=1 ~/src/dotfiles/fedora/install.sh link windows keys wsl
 #                                                            # 移行前の Arch で wsl2-ssh-agent に切り替える
-# ステップ（この順に実行）: base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native
+# ステップ（この順に実行）: base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native
 #   WSL では fonts と native を、ネイティブでは windows・migrate・keys・wsl を飛ばす。
 #   windows・migrate・keys は WSL から Windows のコマンドを呼ぶ（interop）。どのステップも何度実行してもよい。
 # ディスクの分割・フォーマット・マウントはしない（ネイティブの USB SSD 化は fedora/portable-usb.sh）。
@@ -15,7 +15,7 @@ set -euo pipefail
 
 DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BACKUP_DIR="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)"
-ALL_STEPS=(base locale fonts zsh link lazyvim ai docker windows migrate keys wsl native)
+ALL_STEPS=(base locale fonts zsh link lazyvim ai docker devc windows migrate keys wsl native)
 # migrate: 旧ディストロの ~ から持ってくるもの（秘密鍵は Windows の ssh-agent へ。~/.gitconfig は
 # 使わない（git の設定は ~/.config/git）。~/.zshrc.local は Arch の keychain 用なので持ってこない）
 # .codex: Codex のログインと設定。.config/ai: ai コマンドの既定
@@ -179,7 +179,27 @@ step_lazyvim() {
 }
 
 # ---------------------------------------------------------------------------
+# WSL: ~/.docker/config.json が無いと、docker は PATH にある認証ヘルパーを自動で使う。Windows の
+# Rancher Desktop などの docker-credential-secretservice（/mnt/c/...、libsecret が無く動かない）を拾うと、
+# イメージの取得が "error getting credentials" で失敗する（開発コンテナも作れない）。auths に項目があれば
+# 自動で選ばないので、Docker Hub の空の項目を置く（認証情報はこのファイルに保存される。docker login 可）
+docker_config_wsl() {
+  is_wsl || return 0
+  local cfg="$HOME/.docker/config.json" h p
+  [[ -e $cfg ]] && return 0
+  for h in secretservice pass; do
+    p=$(command -v "docker-credential-$h" 2>/dev/null) || continue
+    if [[ $p == /mnt/* ]]; then
+      mkdir -p "$(dirname "$cfg")"
+      printf '{\n  "auths": {\n    "https://index.docker.io/v1/": {}\n  }\n}\n' > "$cfg"
+      note "Windows 側の $p を docker が使わないよう $cfg を置いた"
+      return 0
+    fi
+  done
+}
+
 step_docker() {
+  docker_config_wsl
   if have docker && docker version >/dev/null 2>&1; then
     note "docker: 使える状態なので飛ばす（Docker Desktop の WSL 統合を含む）"
     return
@@ -199,6 +219,23 @@ step_docker() {
 }
 
 # ---------------------------------------------------------------------------
+# 開発コンテナを VS Code なしで（LazyVim で）使う: 公式の devcontainer CLI と devc（.local/bin/devc）
+step_devc() {
+  log "devc: devcontainer CLI（@devcontainers/cli）と devc（開発コンテナの中で LazyVim）"
+  pkg nodejs npm jq
+  # npm のグローバルの置き場所は ~/.local（ステップ ai と同じ。sudo なし）
+  [[ $(npm config get prefix) == "$HOME/.local" ]] || npm config set prefix "$HOME/.local"
+  if have devcontainer; then
+    npm update -g @devcontainers/cli
+  else
+    npm install -g @devcontainers/cli
+  fi
+  have devcontainer || warn "devcontainer CLI が入らなかった"
+  link_one .local/bin/devc
+  note "リポジトリの中で devc（nvim）、devc sh、devc rebuild。VS Code と同じコンテナを使う（docs/usage.md）"
+}
+
+# ---------------------------------------------------------------------------
 step_wsl() {
   is_wsl || return 0
   log "wsl: systemd と wsl2-ssh-agent（SSH 鍵は Windows の ssh-agent に置く）"
@@ -209,26 +246,46 @@ step_wsl() {
   fi
 
   local bin="$HOME/.local/bin/wsl2-ssh-agent" unit="$HOME/.config/systemd/user/wsl2-ssh-agent.service"
-  local sock="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wsl2-ssh-agent.sock"
+  local run="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}" rc=0
   mkdir -p "$(dirname "$bin")" "$(dirname "$unit")"
-  curl -fL -o "$bin" https://github.com/mame/wsl2-ssh-agent/releases/latest/download/wsl2-ssh-agent \
-    || { warn "wsl2-ssh-agent を取得できなかった"; return 0; }
-  chmod 755 "$bin"
-  # 同梱の systemd unit（ExecStart は /usr/bin を指すので ~/.local/bin に直す）
-  curl -fL -o "$unit" \
-    https://raw.githubusercontent.com/mame/wsl2-ssh-agent/main/extras/systemd/user/wsl2-ssh-agent.service \
-    || { warn "unit を取得できなかった: ~/.zshrc 経由（.config/zsh/ssh-agent.zsh）で起動する"; return 0; }
-  sed -i "s|/usr/bin/wsl2-ssh-agent|$bin|g" "$unit"
-  grep -q "$bin" "$unit" || warn "$unit の ExecStart を確認する"
+  curl -fL -o "$bin.new" https://github.com/mame/wsl2-ssh-agent/releases/latest/download/wsl2-ssh-agent \
+    && chmod 755 "$bin.new" && mv -f "$bin.new" "$bin" \
+    || { rm -f "$bin.new"; warn "wsl2-ssh-agent を取得できなかった"; [[ -x $bin ]] || return 0; }
+  # PowerShell はラッパー経由（pwsh.exe を -NoProfile で。理由は .local/bin/wsl2-ssh-agent-pwsh）
+  link_one .local/bin/wsl2-ssh-agent-pwsh
+  # ソケットは専用のフォルダに置く: devc（.local/bin/devc）がフォルダごとコンテナへマウントするので、
+  # エージェントが作り直したソケットもコンテナから見える。.zshenv と同じパス。
+  # 調べるときは ExecStart に --verbose を足して journalctl --user -u wsl2-ssh-agent
+  cat > "$unit" <<'EOF'
+# fedora/install.sh のステップ wsl が書く（手で直さない）
+[Unit]
+Description=wsl2-ssh-agent (Windows の ssh-agent を WSL へ中継)
+ConditionUser=!root
+
+[Service]
+ExecStartPre=/usr/bin/mkdir -p %t/wsl2-ssh-agent
+ExecStart=%h/.local/bin/wsl2-ssh-agent --foreground --socket=%t/wsl2-ssh-agent/agent.sock --powershell-path=%h/.local/bin/wsl2-ssh-agent-pwsh
+# PowerShell を 3 回起動できないと、終了コード 0 で終わる（on-failure では戻らない）
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target
+EOF
   systemctl --user daemon-reload
-  systemctl --user enable --now wsl2-ssh-agent.service
+  systemctl --user enable wsl2-ssh-agent.service
+  systemctl --user restart wsl2-ssh-agent.service
+  # 前の版のソケット（$XDG_RUNTIME_DIR/wsl2-ssh-agent.sock）
+  rm -f "$run/wsl2-ssh-agent.sock"
   # ログイン前（VS Code が WSL に繋いだだけの時）でもユーザーの systemd を動かす
   sudo loginctl enable-linger "$USER"
-  if SSH_AUTH_SOCK="$sock" ssh-add -l; then
-    note "Windows の ssh-agent の鍵が見える"
-  else
-    warn "鍵が見えない: ステップ keys（旧ディストロからなら MIGRATE_FROM=<名前>）"
-  fi
+  sleep 1
+  SSH_AUTH_SOCK="$run/wsl2-ssh-agent/agent.sock" ssh-add -l || rc=$?
+  case $rc in
+    0) note "Windows の ssh-agent の鍵が見える。開いている端末と VS Code の WSL ウィンドウは開き直す（SSH_AUTH_SOCK が変わった）" ;;
+    1) warn "Windows の ssh-agent に鍵が無い: ステップ keys（旧ディストロからなら MIGRATE_FROM=<名前>）" ;;
+    *) warn "wsl2-ssh-agent に繋がらない: journalctl --user -u wsl2-ssh-agent（pwsh.exe が無ければステップ windows）" ;;
+  esac
 }
 
 # ---------------------------------------------------------------------------
@@ -249,12 +306,19 @@ step_windows() {
   fi
   note "ssh-agent: $(win '(Get-Service ssh-agent -ErrorAction SilentlyContinue).Status')"
   windows_font
+  if ! have winget.exe; then
+    warn "winget が無い: win32yank（github.com/equalsraf/win32yank）と PowerShell 7 を手で入れる"
+    return 0
+  fi
   # win32yank: Neovim のクリップボード（clip.exe は日本語が化ける）
-  if have winget.exe; then
-    winget.exe install --id equalsraf.win32yank -e --accept-source-agreements --accept-package-agreements \
-      || warn "winget equalsraf.win32yank: 失敗か導入済み（winget list win32yank で確認）"
+  winget.exe install --id equalsraf.win32yank -e --accept-source-agreements --accept-package-agreements \
+    || warn "winget equalsraf.win32yank: 失敗か導入済み（winget list win32yank で確認）"
+  # PowerShell 7: wsl2-ssh-agent が使う（Windows PowerShell 5.1 では動かない。.local/bin/wsl2-ssh-agent-pwsh）
+  if win 'if (Get-Command pwsh.exe -ErrorAction SilentlyContinue) { "yes" }' | grep -q yes; then
+    note "PowerShell 7: 入っている"
   else
-    warn "winget が無い: win32yank を手で入れる（github.com/equalsraf/win32yank）"
+    winget.exe install --id Microsoft.PowerShell -e --accept-source-agreements --accept-package-agreements \
+      || warn "winget Microsoft.PowerShell: 失敗（wsl2-ssh-agent が動かない）"
   fi
 }
 
