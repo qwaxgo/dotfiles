@@ -26,7 +26,6 @@ ALL_STEPS=(base locale fonts zsh link lazyvim ai docker devc windows migrate key
 # 使わない（git の設定は ~/.config/git）。~/.zshrc.local は Arch の keychain 用なので持ってこない）
 # .codex: Codex のログインと設定。.config/ai: ai コマンドの既定
 MIGRATE_ITEMS=".claude .codex .config/ai .config/gh .config/git .ssh/config .ssh/known_hosts .zsh_history"
-SSH_KEYS=${SSH_KEYS:-"id_ed25519_github id_ed25519_raspi"}
 # ~ に張るリンク（.local/bin/* は step_link で足す）。~/.zshrc.local はマシンごとなので張らない
 LINKS=(.zshrc .zshenv .zsh_plugins.txt .config/starship.toml .config/zsh .config/nvim)
 # ネイティブだけ（WSL の端末は Windows 側の WezTerm / Windows Terminal）
@@ -177,7 +176,13 @@ step_lazyvim() {
   log "lazyvim: Neovim と LazyVim が使うもの"
   case $OS in
     fedora) pkg_from LAZYVIM ;;
-    ubuntu) pkg_from LAZYVIM; ubuntu_aliases ;;
+    ubuntu)
+      pkg_from LAZYVIM; ubuntu_aliases
+      # 前の版は推奨として apt の古い neovim（0.9）を入れていた。自動で入ったものだけ外す（ピンのリリースを使う）
+      if apt-mark showauto neovim 2>/dev/null | grep -qx neovim; then
+        sudo DEBIAN_FRONTEND=noninteractive apt-get remove -y -qq neovim neovim-runtime && note "apt の古い neovim を外した"
+      fi
+      ;;
   esac
   # Fedora の neovim は新しいのでそのまま。Ubuntu の apt は古い（LazyVim は 0.11 以上）のでピンのリリース
   if [[ $OS != fedora ]] || ! have nvim; then install_nvim; fi
@@ -265,7 +270,7 @@ step_docker() {
 VSCODE_RG_SETTINGS='{"todo-tree.ripgrep.ripgrep": "/usr/bin/rg"}'
 vscode_ripgrep() {
   is_wsl || return 0
-  # 職場では入れない（rg は LazyVim のときだけ入る）。無ければ設定もしない
+  # 職場では pkg で足さない（rg は packages-work.sh の基本に入っている）。無ければ設定もしない
   if [[ $(profile_name) == work ]]; then have rg || return 0; else pkg ripgrep jq; fi
   local f="$HOME/.vscode-server/data/Machine/settings.json" tmp
   mkdir -p "$(dirname "$f")"
@@ -439,39 +444,37 @@ step_migrate() {
 }
 
 # ---------------------------------------------------------------------------
-# SSH 鍵（$SSH_KEYS）を Windows の ssh-agent に登録する。読む場所は MIGRATE_FROM があればその
-# ディストロの ~/.ssh、無ければこのディストロの ~/.ssh（Arch で先に済ませるとき）。
-# 登録済みの鍵（公開鍵の指紋が ssh-add.exe -l にある）は飛ばすので、パスフレーズは初回だけ聞かれる
+# Windows の ~/.ssh（%USERPROFILE%\.ssh）にある秘密鍵を Windows の ssh-agent に登録する。鍵の名前は
+# スクリプトに書かない: 1 行目が「-----BEGIN ... PRIVATE KEY-----」のファイルを全部（.ppk は WinSSH-Pageant 用なので見ない）。
+# 鍵がディストロの ~/.ssh にしか無いときは、先に Windows の ~/.ssh へコピーしておく。
+# 登録済みの鍵（指紋が ssh-add.exe -l にある）は飛ばすので、パスフレーズは初回だけ聞かれる
 step_keys() {
   is_wsl || return 0
   have powershell.exe || { warn "keys: Windows のコマンドが呼べない"; return 0; }
-  local from=${MIGRATE_FROM:-} winhome winuser ssh_add listed k dst fp
+  local winhome winuser ssh_add listed f name pub fp n=0
   ssh_add="$(wslpath "$(win '$env:WINDIR')")/System32/OpenSSH/ssh-add.exe"
   [[ -x $ssh_add ]] || { warn "Windows の ssh-add.exe が無い（ステップ windows を先に）"; return 0; }
-  log "keys: ${from:-このディストロ} の SSH 鍵（$SSH_KEYS）を Windows の ssh-agent へ"
-  # src_cat <ファイル>: ~/.ssh/<ファイル> を標準出力へ（無ければ失敗）
-  src_cat() {
-    if [[ -n $from ]]; then wsl.exe -d "$from" --cd '~' -- cat ".ssh/$1" 2>/dev/null
-    else cat "$HOME/.ssh/$1" 2>/dev/null; fi
-  }
   winhome=$(wslpath "$(win '$env:USERPROFILE')")
   winuser=$(win '$env:USERNAME')
+  log "keys: Windows の ~/.ssh（$winhome/.ssh）の秘密鍵を Windows の ssh-agent へ"
   listed=$("$ssh_add" -l 2>/dev/null | tr -d '\r' || true)
-  mkdir -p "$winhome/.ssh"
-  for k in $SSH_KEYS; do
-    fp=$(src_cat "$k.pub" | ssh-keygen -lf - 2>/dev/null | awk '{print $2}' || true)
-    if [[ -n $fp && $listed == *"$fp"* ]]; then note "$k: 登録済み"; continue; fi
-    dst="$winhome/.ssh/$k"
-    if ! src_cat "$k" > "$dst" || [[ ! -s $dst ]]; then
-      rm -f "$dst"; warn "${from:-このディストロ} に ~/.ssh/$k が無い"; continue
-    fi
-    src_cat "$k.pub" > "$dst.pub" || rm -f "$dst.pub"
+  for f in "$winhome"/.ssh/*; do
+    [[ -f $f && $f != *.pub && $f != *.ppk ]] || continue
+    head -n 1 "$f" 2>/dev/null | grep -qE '^-----BEGIN [A-Z ]*PRIVATE KEY-----' || continue
+    n=$((n + 1))
+    name=${f##*/}
+    # 指紋は公開鍵から（<鍵>.pub か、拡張子を外した <鍵>.pub）。無ければ秘密鍵から（暗号化されていると読めない）
+    pub=
+    if [[ -f $f.pub ]]; then pub=$f.pub; elif [[ -f ${f%.*}.pub ]]; then pub=${f%.*}.pub; fi
+    fp=$(ssh-keygen -lf "${pub:-$f}" 2>/dev/null </dev/null | awk '{print $2}' || true)
+    if [[ -n $fp && $listed == *"$fp"* ]]; then note "$name: 登録済み"; continue; fi
     # Windows の OpenSSH は他人が読める秘密鍵を拒むので、自分だけ読めるようにする
-    icacls.exe "$(wslpath -w "$dst")" /inheritance:r /grant:r "$winuser:(R)" >/dev/null
-    "$ssh_add" "$(wslpath -w "$dst")"   # パスフレーズを聞かれる
+    icacls.exe "$(wslpath -w "$f")" /inheritance:r /grant:r "$winuser:(R)" >/dev/null
+    "$ssh_add" "$(wslpath -w "$f")" || warn "$name を登録できなかった"   # パスフレーズを聞かれる
   done
+  ((n)) || note "Windows の ~/.ssh に秘密鍵が無い（登録済みの鍵だけ使う）"
   "$ssh_add" -l || true
-  note "Windows の ssh-agent は鍵を暗号化して保持する（再起動後も有効）。確認後、$winhome/.ssh の鍵ファイルはバックアップへ移してよい"
+  note "Windows の ssh-agent は鍵を暗号化して保持する（再起動後も有効）。確認後、$winhome/.ssh の秘密鍵はバックアップへ移してよい"
 }
 
 # ---------------------------------------------------------------------------

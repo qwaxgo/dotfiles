@@ -10,5 +10,6 @@ if [[ -n $WSL_DISTRO_NAME && -x ~/.local/bin/wsl2-ssh-agent ]]; then
 elif [[ -S $SSH_AUTH_SOCK ]]; then
   :
 elif command -v keychain >/dev/null 2>&1; then
-  eval "$(keychain --eval --quiet id_ed25519_github id_ed25519_raspi)"
+  # 鍵の名前は書かない: ~/.ssh で公開鍵（*.pub）と対になっている秘密鍵を全部
+  eval "$(keychain --eval --quiet ~/.ssh/*.pub(N:r:t))"
 fi

@@ -51,9 +51,9 @@ MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh
 | ステップ `keys` | SSH 鍵のパスフレーズ（鍵ごとに 1 回。Windows の ssh-agent が覚え、再起動後も聞かれない。0 で済ませていれば聞かれない） |
 
 `migrate` で旧ディストロから持ってくるもの: `~/.claude`、`~/.codex`、`~/.config/ai`、`~/.config/gh`、
-`~/.config/git`、`~/.ssh/config`、`~/.ssh/known_hosts`、`~/.zsh_history`。SSH 鍵（既定は
-`id_ed25519_github` と `id_ed25519_raspi`、`SSH_KEYS="..."` で変更）はステップ `keys` が Windows の
-ssh-agent に入れる（登録済みの鍵は飛ばす）。
+`~/.config/git`、`~/.ssh/config`、`~/.ssh/known_hosts`、`~/.zsh_history`。SSH 鍵は移さない:
+ステップ `keys` が Windows の `~/.ssh`（`%USERPROFILE%\.ssh`）にある秘密鍵を全部 Windows の ssh-agent に入れる
+（鍵の名前はスクリプトに書かない。登録済みの鍵は飛ばす）。鍵がディストロにしか無ければ、先に Windows の `~/.ssh` へコピーする。
 プロジェクトは移さないので、`~/src/` などに `git clone` し直し、`.env` など追跡外のファイルは手で移す。
 
 ### 1-2. 仕上げ
@@ -151,7 +151,6 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | 環境変数 | 意味 |
 |---|---|
 | `MIGRATE_FROM=<ディストロ>` | `migrate` と `keys` の移行元 |
-| `SSH_KEYS="鍵1 鍵2"` | `keys` で Windows の ssh-agent に入れる鍵（`~/.ssh` からの名前） |
 | `SKIP_OS_CHECK=1` | Fedora 以外（移行前の Arch）でも動かす。使ってよいのは `link windows keys wsl` だけ |
 | `IM=ibus` / `IM=fcitx5` | 日本語入力の仕組み（既定: GNOME は ibus、それ以外（COSMIC・KDE）は fcitx5） |
 | `FORCE=1` | ピンの版と同じでも入れ直す（Neovim・starship・lazygit・kanata・HackGen など） |

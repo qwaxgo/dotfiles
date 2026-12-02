@@ -1,1 +1,1 @@
-eval "$(keychain --eval --quiet id_ed25519_github id_ed25519_raspi)"
+eval "$(keychain --eval --quiet ~/.ssh/*.pub(N:r:t))"
