@@ -50,7 +50,8 @@ pkg() {
       for p in "$@"; do
         if apt-cache show "$p" >/dev/null 2>&1; then ok+=("$p"); else note "apt に無いので飛ばす: $p"; fi
       done
-      ((${#ok[@]})) && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "${ok[@]}"
+      # 推奨（Recommends）は入れない: 一覧に無いものが入る（python3-pynvim が apt の古い neovim を連れてくるなど）
+      ((${#ok[@]})) && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${ok[@]}"
       ;;
     arch) sudo pacman -S --needed --noconfirm "$@" ;;
     *) die "このディストリビューション（$OS）は知らない: $* を手で入れる" ;;
