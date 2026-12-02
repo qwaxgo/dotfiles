@@ -12,7 +12,9 @@ function Get-ZedExe {
         )) {
         if (Test-Path -LiteralPath $p) { return $p }
     }
-    (Get-Command zed.exe, zed -ErrorAction SilentlyContinue | Select-Object -First 1).Source
+    # 無いときは $null（StrictMode では $null.Source が失敗するので、見つかったときだけ読む）
+    $cmd = Get-Command zed.exe, zed -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($cmd) { $cmd.Source }
 }
 
 function Set-ZedSettings {
