@@ -1,7 +1,7 @@
 # dotfiles（qwaxgo）
 
 Arch / Fedora（WSL とネイティブ）と開発コンテナで使う設定と、Fedora のセットアップスクリプト。
-今の計画と進み具合: `docs/fedora-plan.md`。使う人向けの手順: `docs/usage.md`（手順を変えたらここも直す）。直近の引き継ぎ: `worklog/` の最新ファイル。
+今の計画と進み具合: `docs/fedora-plan.md`（キーのチートシートは `docs/cheatsheet-plan.md`）。使う人向けの手順: `docs/usage.md`（手順を変えたらここも直す）。直近の引き継ぎ: `worklog/` の最新ファイル。
 
 ## 作業のルール
 

@@ -2,6 +2,26 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-02
+
+- winget（自宅・職場）に Tera Term・サクラエディタ・DuckDB CLI・LogExpert を足した（職場は許可 `teraterm`・`sakura`・
+  `duckdb`・`logexpert`。`allow.json`）。職場の Ubuntu の基本に ripgrep を足した（Windows の winget と同じ。自宅の Linux は
+  前から入っている）。`docs/windows.md`・`docs/work-fallbacks.md` も直した。klogg は Ubuntu 24.04・Fedora 向けの公式の
+  パッケージが無いので入れない
+- `windows/lib/zed.ps1`: Zed が入っていないと StrictMode で `$null.Source` が失敗していた（`zed で失敗`）のを直した
+
+- `keys`（`linux/core/install.sh`）: 鍵の名前をスクリプトに書かない（`SSH_KEYS` を外した）。Windows の `~/.ssh` にある秘密鍵
+  （1 行目が `BEGIN ... PRIVATE KEY`。`.ppk` は見ない）を全部 Windows の ssh-agent に登録する。ディストロの `~/.ssh` からは移さない。
+  keychain（`.config/zsh/ssh-agent.zsh`・`.zshrc.local`）も `~/.ssh/*.pub` と対の鍵を全部読む。`docs/usage.md` も直した
+
+- 新しい計画 `docs/cheatsheet-plan.md`（Windows・Fedora・各ソフト・OS を横断するので Fedora の計画から分けた。README・CLAUDE.md から参照）:
+  「キーの一元管理とチートシートの透かし」（K1〜K5。COSMIC・Windows・PowerToys の既定のキーも載せ、実際の設定を読んでシートを変える）を足した。今あるもの（WezTerm の
+  Leader → `?`、LazyVim の which-key）と、ばらばらに定義している場所を表にした
+- Ubuntu 24.04 の WSL（試験用のディストロ）で `install-work.sh` を許可なしと `nvim,lazyvim,claude` で通した（どちらも終了コード 0。
+  2 回目も同じ結果）
+- `linux/lib.sh` の apt: 推奨（Recommends）を入れない（`--no-install-recommends`）。python3-pynvim が apt の古い neovim 0.9 を
+  `/usr/bin/nvim` に入れていた。`linux/core/install.sh` の lazyvim は、自動で入った apt の neovim を外す
+
 ## 2026-12-01（5）
 
 - Zed のキー `.config/zed/keymap.json`: pridees/zed-vim-keymapping（MIT、commit 2ae574c、2026-11-13）の LazyVim に

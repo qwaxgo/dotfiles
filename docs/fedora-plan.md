@@ -157,8 +157,11 @@ Windows Terminal の既定が PowerShell 7、kanata がサインイン時の起�
 - PowerToys: Find My Mouse の `activation_method: 3`（PowerToys が開いているときに書き換えて効くか）、
   Keyboard Manager の CapsLock（同じキーに「常に Ctrl」と「単独で Esc」を付けたときの動き）
 - kanata（Windows）: GUI 版がサインイン時に起動するか、IME（Alt+`）や Ctrl+Space とぶつからないか
-- Ubuntu: `linux/install-work.sh` を Ubuntu 24.04 の WSL で通しで（パッケージ名 `eza` `manpages-ja` `python3-pynvim`、
-  Node.js の版（apt の 18）で codex が動くか、npm の版が古いと `min-release-age` を無視すること）
+- Ubuntu: Node.js の版（apt の 18）で codex が動くか、npm の版が古いと `min-release-age` を無視すること。
+  確かめたこと（2026-12-02、Ubuntu 24.04.5 の WSL の試験用ディストロ、interop あり）: `install-work.sh` を許可なしで
+  （終了コード 0、約 1 分。zsh・starship・antidote・日本語化・wsl2-ssh-agent で Windows の鍵が見える。許可の要るものは飛ばす）と
+  `nvim,lazyvim,claude` で（約 4 分。Neovim 0.12.6 のピン、LazyVim のプラグイン 33 個、Claude Code の Bedrock の env）。
+  2 回目は 1 分未満で同じ結果。`keys` はディストロに鍵が無いと警告を出す（鍵は Windows 側にあるので想定どおり）
 - Fedora COSMIC: COPR の `wezfurlong/wezterm-nightly` の名前と `dnf repoquery --queryformat '%{buildtime}'`、
   `system_actions` の書式（`{ Terminal: "wezterm", }`）、fcitx5 の自動起動、kanata の uinput の権限、
   `portable-usb.sh` の `data` が COSMIC で開くディスクのアプリ
@@ -172,6 +175,10 @@ Windows Terminal の既定が PowerShell 7、kanata がサインイン時の起�
   （23.5 分、終了コード 0）。最低限のセットと Neovim・win32yank が入り、許可の無いもの（lazygit・PowerToys・gh・Rancher・
   Zoom・Zed・HackGen）は飛ばした。WezTerm（zip）が入り、LazyVim のプラグイン 34 個、WinSSH-Pageant はインストーラーが
   サインイン時の起動を登録する
+
+## 別の計画
+
+- キーの一元管理とチートシートの透かし（Windows・Fedora・各ソフト・OS を横断）: `docs/cheatsheet-plan.md`
 
 ## 後回し
 

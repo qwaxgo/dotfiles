@@ -46,6 +46,7 @@ MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh     # WSL: 旧ディス
 - [docs/usage.md](docs/usage.md): Linux の手順の詳細
 - [docs/windows.md](docs/windows.md): Windows の手順の詳細
 - [docs/keybindings.md](docs/keybindings.md): キーの一覧（WezTerm・Windows Terminal・Neovim・PowerToys・COSMIC）
+- [docs/cheatsheet-plan.md](docs/cheatsheet-plan.md): キーの一元管理とチートシートの透かしの計画（Windows・Fedora 横断）
 - [docs/work-fallbacks.md](docs/work-fallbacks.md): 職場で許可が出なかったときの代わり
 - [docs/cooldown.md](docs/cooldown.md): 更新を 7 日遅らせる仕組み
 - [docs/fedora-plan.md](docs/fedora-plan.md): 計画と判断の理由
