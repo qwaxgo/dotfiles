@@ -36,6 +36,13 @@
             'WinSCP.WinSCP'
             'NathanBeals.WinSSH-Pageant'
         )
+        # 申請して許可が出たら（業務で使う道具。自宅にも同じものを入れている）
+        tools     = @(
+            'TeraTermProject.teraterm'     # 許可 teraterm（端末。シリアル・SSH・Telnet）
+            'sakura-editor.sakura'         # 許可 sakura（サクラエディタ）
+            'DuckDB.cli'                   # 許可 duckdb（CSV・Parquet を SQL で）
+            'zarunbal.LogExpert'           # 許可 logexpert（ログの閲覧）
+        )
         powertoys = @(
             'Microsoft.PowerToys'          # 許可 powertoys
         )
@@ -48,7 +55,7 @@
         )
     }
 
-    Default = @('core', 'ssh', 'powertoys', 'work')
+    Default = @('core', 'ssh', 'tools', 'powertoys', 'work')
 
     Allow   = @{
         'Neovim.Neovim'         = @('nvim', 'lazyvim')
@@ -59,5 +66,9 @@
         'SUSE.RancherDesktop'   = 'rancher'
         'Zoom.Zoom'             = 'zoom'
         'ZedIndustries.Zed'     = 'zed'
+        'TeraTermProject.teraterm' = 'teraterm'
+        'sakura-editor.sakura'  = 'sakura'
+        'DuckDB.cli'            = 'duckdb'
+        'zarunbal.LogExpert'    = 'logexpert'
     }
 }

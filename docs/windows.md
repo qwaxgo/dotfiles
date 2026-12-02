@@ -36,7 +36,7 @@ PowerShell 7 が無ければ入れて、続きは PowerShell 7 で実行する�
 | ステップ | すること |
 |---|---|
 | `profile` | 自宅 / 職場を `~/.config/dotfiles/profile.json` に |
-| `packages` | winget のアプリ（自宅は `windows/packages-home.psd1`: core・ssh・tools・powertoys・dev・apps・drivers。職場は `windows/packages-work.psd1`: core（端末・シェル・エディタの最低限。Neovim は `nvim` と `lazyvim` の両方の許可）・ssh・powertoys・work（GitHub CLI・Rancher Desktop・Zoom・Zed。許可があれば）。両方: ssh（WinSCP・WinSSH-Pageant）。Microsoft 365 のアプリは会社の管理なので入れない）。WezTerm は winget ではなく GitHub の nightly の zip を `%LOCALAPPDATA%\Programs\WezTerm` に（`lib/wezterm.ps1`。winget の nightly はハッシュが合わなくなる） |
+| `packages` | winget のアプリ（自宅は `windows/packages-home.psd1`: core・ssh・tools（Tera Term・サクラエディタ・DuckDB・LogExpert も）・powertoys・dev・apps・drivers。職場は `windows/packages-work.psd1`: core（端末・シェル・エディタの最低限。Neovim は `nvim` と `lazyvim` の両方の許可）・ssh・tools（Tera Term・サクラエディタ・DuckDB・LogExpert。それぞれ許可があれば）・powertoys・work（GitHub CLI・Rancher Desktop・Zoom・Zed。許可があれば）。両方: ssh（WinSCP・WinSSH-Pageant）。Microsoft 365 のアプリは会社の管理なので入れない）。WezTerm は winget ではなく GitHub の nightly の zip を `%LOCALAPPDATA%\Programs\WezTerm` に（`lib/wezterm.ps1`。winget の nightly はハッシュが合わなくなる） |
 | `fonts` | HackGen Console NF（`pins/releases.json` の版を sha256 を確かめて、自分のユーザーに）。職場は allow に `font` があるときだけ（無ければ Windows Terminal は Cascadia Mono） |
 | `links` | `~/.config/wezterm`・`%LOCALAPPDATA%\nvim` を dotfiles に（ジャンクション） |
 | `pwsh` | `$PROFILE` に `windows/profile.ps1` を読む 1 行を書く（前のものは `~/.dotfiles-backup` へ）。実行ポリシーを RemoteSigned に |

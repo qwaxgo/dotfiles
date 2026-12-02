@@ -32,6 +32,10 @@
             'GitHub.cli'
             '7zip.7zip'
             'voidtools.Everything'
+            'TeraTermProject.teraterm'     # 端末（シリアル・SSH・Telnet）。職場と同じ（職場は許可 teraterm）
+            'sakura-editor.sakura'         # サクラエディタ。職場と同じ（許可 sakura）
+            'DuckDB.cli'                   # DuckDB（CSV・Parquet を SQL で）。職場と同じ（許可 duckdb）
+            'zarunbal.LogExpert'           # ログの閲覧（tail・絞り込み・色付け）。職場と同じ（許可 logexpert）
         )
         # ファイル転送と SSH の鍵。WinSSH-Pageant は Windows の ssh-agent を Pageant として見せ、
         # WinSCP・PuTTY 系がその鍵を使えるようにする（lib/ssh.ps1 がサインイン時の起動を確かめる）

@@ -8,8 +8,8 @@
 
 WORK_OS=ubuntu
 
-# スクリプトに要るもの・SSH・シェル・エディタ（vim）
-PKG_BASE_ubuntu=(git curl unzip tar gzip jq openssh-client zsh bat eza zoxide vim locales)
+# スクリプトに要るもの・SSH・シェル・エディタ（vim）・検索（ripgrep。Windows の winget にも入れる）
+PKG_BASE_ubuntu=(git curl unzip tar gzip jq openssh-client zsh bat eza zoxide ripgrep vim locales)
 # 日本語の表示・メッセージ・マニュアル
 PKG_LOCALE_ubuntu=(language-pack-ja fonts-noto-cjk manpages-ja)
 PKG_ZSH=(zsh zoxide eza jq)
