@@ -8,8 +8,11 @@ Arch / Fedora（WSL とネイティブ）と開発コンテナで使う設定と
 - **変更したら必ず `CHANGELOG.md` に書く**（先頭の今日の日付の見出しに 1 行ずつ。無ければ見出しを足す）。
   Claude の更新記録はここで管理する。まとまった作業・調査・引き継ぎは `worklog/YYYY-MM-DD-<題>.md` にも残す。
 - 計画が進んだら `docs/fedora-plan.md` のチェックボックスと「未検証・要確認」を更新する。
-- コミットも push もしない。最後に、作業ごとに分けた `git add <パス>` / `git commit` のコマンドと、
-  続けて `git push` のコマンドを示す（`feat:` `fix:` `docs:` `chore:` + 日本語の要約、コロンの後に空白なし）。
+- コミットも push もしない（頼まれたときだけ）。最後に、作業ごとに分けたコミットの予定を `.git/commit-plan.json` に書き
+  （`head` は今の HEAD、`trailer` は Co-Authored-By の行、`commits` に `message` と `paths`。形は `scripts/commit-plan.ps1`）、
+  ワンボタンで全部コミットするコマンド `pwsh -File scripts\commit-plan.ps1` と、push もするなら `-Push` 付きを示す。
+  メッセージは `feat:` `fix:` `docs:` `chore:` + 日本語の要約、コロンの後に空白なし。予定は今の作業の変更だけにし、
+  前のセッションの未コミットの変更が残っていたら中身を見てメッセージを付け直す。
 - `.zshrc` は開発コンテナにもコピーされる。ホスト専用の設定は `.config/zsh/*.zsh` か `~/.zshrc.local` へ。
   ツールは `command -v` で確かめてから使う。詳しくは計画の「制約」。
 - スクリプトは何度実行しても同じ結果になるように書く。**ディスクの分割・フォーマット・マウントの設定は
