@@ -5,9 +5,13 @@
 --   - タブバーとステータスは mosaic（plugins/init.lua）、タブの見た目は events/tab-title.lua
 --   - ウィンドウの枠: Windows はタイトルバーをタブバーに統合（スナップ・FancyZones はそのまま効く）、
 --     COSMIC はタイル表示なのでリサイズの枠だけ
+--   - リモートデスクトップ（環境変数 WEZTERM_REMOTE_DESKTOP=1。GPU の無い xrdp のセッションなど）: CPU で描く
+--     Software にし、点滅とアニメーションを止めて描き直し（= 送る画面）を減らす
 local gpu_adapters = require('utils.gpu-adapter')
 local backdrops = require('utils.backdrops')
 local platform = require('utils.platform')
+
+local remote = os.getenv('WEZTERM_REMOTE_DESKTOP') == '1'
 
 local decorations = 'RESIZE'
 if platform.is_win then
@@ -18,14 +22,15 @@ end
 
 ---@type Config
 return {
-   max_fps = 120,
-   front_end = 'WebGpu', ---@type 'WebGpu' | 'OpenGL' | 'Software'
+   max_fps = remote and 30 or 120,
+   front_end = remote and 'Software' or 'WebGpu', ---@type 'WebGpu' | 'OpenGL' | 'Software'
    webgpu_power_preference = 'HighPerformance',
-   webgpu_preferred_adapter = gpu_adapters:pick_best(),
+   webgpu_preferred_adapter = (not remote) and gpu_adapters:pick_best() or nil,
+   cursor_blink_rate = remote and 0 or nil,
    underline_thickness = '1.5pt',
 
    -- cursor
-   animation_fps = 120,
+   animation_fps = remote and 1 or 120,
    cursor_blink_ease_in = 'EaseOut',
    cursor_blink_ease_out = 'EaseOut',
    default_cursor_style = 'BlinkingBlock',
