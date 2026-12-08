@@ -31,7 +31,7 @@ sudo dnf install -y git        # Ubuntu は sudo apt install -y git
 git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 ~/.dotfiles/linux/install-home.sh                            # 自宅: 全部（WSL/ネイティブで要るものだけ）
 ~/.dotfiles/linux/install-work.sh                            # 職場（Ubuntu の WSL）: 最低限と許可が出たものだけ
-MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh     # WSL: 旧ディストロから設定と SSH 鍵も移す
+MIGRATE_FROM=archlinux ~/.dotfiles/linux/install-home.sh     # WSL: 旧ディストロから設定も移す（SSH 鍵は Windows の ~/.ssh から登録）
 ~/.dotfiles/linux/install-home.sh link                       # ~ へのリンクだけ
 ~/.dotfiles/linux/install-terminal.sh                        # 端末エミュレーターだけ（フォントと WezTerm。ほかのリポジトリから使う用）
 ~/.dotfiles/linux/update-home.sh                             # 更新（7 日待ち。職場は update-work.sh）

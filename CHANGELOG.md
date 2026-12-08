@@ -2,6 +2,26 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-08
+
+- ワンボタンで全部コミットする `scripts/commit-plan.ps1`: Claude が `.git/commit-plan.json` に作業ごとのコミット（メッセージと
+  パス）を書き、これが順にコミットして予定を消す（`-Push` で push も、`-DryRun` で確かめるだけ）。HEAD が予定と違う・先に
+  git add 済み・変更の無いパスがあるときは何もせずに止まる（古いコミットのコマンドをもう一度実行して、別の変更が違う
+  メッセージで入った事故を防ぐ）。CLAUDE.md のコミットのルールもこれに変えた
+- 12-04 の変更（WezTerm の Ubuntu 対応・install-terminal.sh・リモートデスクトップ）が 12-02 のメッセージでコミットされていたので、
+  push 前に取り消して正しいメッセージでコミットし直した
+- `docs/usage.md`・README: `keys` と `MIGRATE_FROM` の説明が前の作り（ディストロの鍵を移す）のままだったのを直した
+
+## 2026-12-04
+
+- 新しい入口 `linux/install-terminal.sh`: 端末エミュレーターの設定だけ（ステップ `fonts wezterm`）を入れる。AI ラボの設定
+  （別のリポジトリ）から、端末だけこの dotfiles にそろえるため。README・`docs/usage.md` に書いた
+- `wezterm`（`linux/core/install.sh`・`linux/lib.sh`）: ネイティブの Ubuntu に対応。作者の apt リポジトリ（apt.fury.io/wez）の
+  wezterm-nightly のうち、版の頭のビルド日が 7 日以上前のものを入れる（無ければ同じリポジトリの安定版）。未検証
+  （リポジトリに古い nightly が残っているか、版の形式が `YYYYMMDD-...` か）
+- WezTerm `config/appearance.lua`: 環境変数 `WEZTERM_REMOTE_DESKTOP=1` のとき（GPU の無い xrdp のセッションなど）は
+  `front_end = 'Software'`、点滅なし、fps を下げる（描き直しが減り、リモートで送る画面も減る）
+
 ## 2026-12-02
 
 - winget（自宅・職場）に Tera Term・サクラエディタ・DuckDB CLI・LogExpert を足した（職場は許可 `teraterm`・`sakura`・

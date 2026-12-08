@@ -141,7 +141,7 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5）。WSL では VS Code の Todo Tree が dnf の rg を使う設定 | ○ | ○ |
 | `windows` | Windows 側: ssh-agent サービス（フォント・win32yank・PowerShell 7 は Windows の `setup-*.ps1`。無ければ知らせる） | ○ | |
 | `migrate` | 旧ディストロから設定（`MIGRATE_FROM` があるときだけ） | ○ | |
-| `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
+| `keys` | Windows の `~/.ssh` の秘密鍵を全部 Windows の ssh-agent へ（鍵の名前はスクリプトに書かない。登録済みは飛ばす） | ○ | |
 | `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継。PowerShell 7 で動かす） | ○ | |
 | `native` | RPM Fusion・コーデック・Mozc と SKK（fcitx5 の切り替えは Alt+`）・RTC を現地時刻に（Fedora だけ） | | ○ |
 | `wezterm` | WezTerm（Fedora: 作者の COPR の nightly、Ubuntu: 作者の apt リポジトリの nightly。どちらもビルドから 7 日経った版）とプラグイン | | ○ |
@@ -154,7 +154,7 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 
 | 環境変数 | 意味 |
 |---|---|
-| `MIGRATE_FROM=<ディストロ>` | `migrate` と `keys` の移行元 |
+| `MIGRATE_FROM=<ディストロ>` | `migrate` の移行元（SSH 鍵は移さない） |
 | `SKIP_OS_CHECK=1` | Fedora 以外（移行前の Arch）でも動かす。使ってよいのは `link windows keys wsl` だけ |
 | `IM=ibus` / `IM=fcitx5` | 日本語入力の仕組み（既定: GNOME は ibus、それ以外（COSMIC・KDE）は fcitx5） |
 | `FORCE=1` | ピンの版と同じでも入れ直す（Neovim・starship・lazygit・kanata・HackGen など） |
