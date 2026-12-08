@@ -144,9 +144,13 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `keys` | SSH 鍵を Windows の ssh-agent へ（`MIGRATE_FROM` の `~/.ssh`、無ければこのディストロの `~/.ssh`。登録済みは飛ばす） | ○ | |
 | `wsl` | wsl2-ssh-agent（Windows の鍵を WSL へ中継。PowerShell 7 で動かす） | ○ | |
 | `native` | RPM Fusion・コーデック・Mozc と SKK（fcitx5 の切り替えは Alt+`）・RTC を現地時刻に（Fedora だけ） | | ○ |
-| `wezterm` | WezTerm（作者の COPR の nightly。ビルドから 7 日経った版）とプラグイン | | ○ |
+| `wezterm` | WezTerm（Fedora: 作者の COPR の nightly、Ubuntu: 作者の apt リポジトリの nightly。どちらもビルドから 7 日経った版）とプラグイン | | ○ |
 | `kanata` | CapsLock を単独で Esc / 押したままで Ctrl（uinput の権限と systemd のユーザーサービス） | | ○ |
 | `cosmic` | COSMIC の Super+T を WezTerm に | | ○ |
+
+端末エミュレーターだけ（フォントと WezTerm）を入れるときは `~/.dotfiles/linux/install-terminal.sh`（中身は `fonts wezterm`。
+ほかのリポジトリ、たとえば AI ラボの設定から呼ぶ用）。GPU の無いリモートデスクトップ（xrdp）では、セッションの環境変数に
+`WEZTERM_REMOTE_DESKTOP=1` を入れると、WezTerm が CPU で描き、点滅とアニメーションを止める。
 
 | 環境変数 | 意味 |
 |---|---|

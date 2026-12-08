@@ -336,5 +336,17 @@ wezterm_aged_evr() {
     | awk -v l="$limit" '$1 <= l' | sort -n | tail -1 | cut -d' ' -f2
 }
 
+# WezTerm（ネイティブの Ubuntu）: 作者の apt リポジトリ（apt.fury.io/wez）の wezterm-nightly。版の頭が
+# ビルド日（YYYYMMDD-HHMMSS-<commit>）なので、その日付が 7 日以上前の版のうち、いちばん新しいものを出す
+WEZTERM_APT_KEYRING=/usr/share/keyrings/wezterm-fury.gpg
+WEZTERM_APT_LIST=/etc/apt/sources.list.d/wezterm.list
+wezterm_aged_deb() {
+  local limit
+  limit=$(date -d "$COOLDOWN_DAYS days ago" +%Y%m%d)
+  apt-cache madison wezterm-nightly 2>/dev/null | awk -F'|' '{gsub(/ /, "", $2); print $2}' \
+    | awk -v l="$limit" '{d = $0; sub(/^[0-9]+:/, "", d); d = substr(d, 1, 8)} d ~ /^[0-9]+$/ && length(d) == 8 && d <= l' \
+    | sort -r | head -1
+}
+
 # nvim -l scripts/cooldown.lua ...
 cooldown() { (cd "$DOTFILES_DIR" && nvim -l scripts/cooldown.lua "$@"); }

@@ -531,20 +531,53 @@ step_native() {
 }
 
 
-step_wezterm() {
-  is_wsl && return 0
-  allowed wezterm || { note "wezterm: 飛ばす（許可が無い）"; return 0; }
-  [[ $OS == fedora ]] || { note "wezterm: Fedora 以外は https://wezterm.org/install/linux.html"; return 0; }
+wezterm_fedora() {
   log "wezterm: $WEZTERM_COPR（ビルドから $COOLDOWN_DAYS 日経った版）"
   dnf copr list 2>/dev/null | grep -q "$WEZTERM_COPR" || sudo dnf copr enable -y "$WEZTERM_COPR"
   local evr
   evr=$(wezterm_aged_evr)
-  if [[ -z $evr ]]; then warn "wezterm: $COOLDOWN_DAYS 日経ったビルドが無い（次の update.sh で）"; return 0; fi
+  if [[ -z $evr ]]; then warn "wezterm: $COOLDOWN_DAYS 日経ったビルドが無い（次の update.sh で）"; return 1; fi
   if [[ $(rpm -q --qf '%{evr}' wezterm 2>/dev/null) == "$evr" ]]; then
     note "wezterm $evr（入っている）"
   else
     sudo dnf install -y "wezterm-$evr"
   fi
+}
+
+# Ubuntu（AI ラボのデスクトップなど）: 作者の apt リポジトリの nightly（Fedora の COPR と同じ系統）。
+# 7 日経った nightly が残っていなければ、同じリポジトリの安定版 wezterm（古いが 7 日の条件は満たす）
+wezterm_ubuntu() {
+  log "wezterm: apt.fury.io/wez の wezterm-nightly（ビルド日から $COOLDOWN_DAYS 日経った版）"
+  if [[ ! -f $WEZTERM_APT_LIST ]]; then
+    have gpg || pkg gnupg
+    curl -fsSL https://apt.fury.io/wez/gpg.key | sudo gpg --yes --dearmor -o "$WEZTERM_APT_KEYRING"
+    echo "deb [signed-by=$WEZTERM_APT_KEYRING] https://apt.fury.io/wez/ * *" | sudo tee "$WEZTERM_APT_LIST" >/dev/null
+  fi
+  sudo apt-get update -qq
+  local ver
+  ver=$(wezterm_aged_deb)
+  if [[ -n $ver ]]; then
+    if [[ $(dpkg-query -W -f='${Version}' wezterm-nightly 2>/dev/null) == "$ver" ]]; then
+      note "wezterm-nightly $ver（入っている）"
+    else
+      sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "wezterm-nightly=$ver"
+    fi
+  elif dpkg-query -W wezterm-nightly >/dev/null 2>&1; then
+    note "wezterm-nightly: $COOLDOWN_DAYS 日経った新しい版が無いので、入っている版のまま"
+  else
+    warn "wezterm-nightly: $COOLDOWN_DAYS 日経った版がリポジトリに無い。安定版の wezterm を入れる（新しい設定の一部が効かないことがある）"
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq wezterm
+  fi
+}
+
+step_wezterm() {
+  is_wsl && return 0
+  allowed wezterm || { note "wezterm: 飛ばす（許可が無い）"; return 0; }
+  case $OS in
+    fedora) wezterm_fedora || return 0 ;;
+    ubuntu) wezterm_ubuntu ;;
+    *) note "wezterm: Fedora・Ubuntu 以外は https://wezterm.org/install/linux.html"; return 0 ;;
+  esac
   link_one .config/wezterm
   # プラグインはロックの版（WezTerm の起動時にも確かめるが、先に置いておく）
   have nvim && cooldown apply-wezterm || true
