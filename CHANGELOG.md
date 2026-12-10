@@ -4,6 +4,16 @@ dotfiles の変更の記録（Claude の作業もここに書く）。新しい�
 
 ## 2026-12-10
 
+- 行の編集を zsh も PowerShell も Emacs 風にそろえた（zsh は `bindkey -e` を明示。`EDITOR=nvim` から vi 風にならないように。
+  PowerShell は `-EditMode Emacs`）。↑↓ はどちらも打ちかけの文字を含む履歴の探索（zsh は history-substring-search を割り当て、
+  PowerShell は同じ動きを自前で）。PowerShell の予測は zsh-autosuggestions と同じ薄い 1 つ（InlineView）にし、履歴を
+  ほかの PowerShell と共有する（プロンプトのたびに、ほかが足したコマンドを読み込む。zsh の share_history と同じ）
+- Nerd Font が無いとき（職場で `font` の許可が無く、端末が Cascadia Mono）の設定を足した: 目印 `~/.config/dotfiles/no-nerd-font`
+  を `linux/core/install.sh`・`windows/setup-*.ps1` が許可に合わせて置く・消す。eza は入れない（職場の一覧から外し、`font` の
+  許可しだいに）。starship は `starship.toml` の `# nerd-font:` の値と starship の no-nerd-font の設定を合わせた
+  `starship-plain.toml` を使う（`.zshrc`・`windows/profile.ps1` が starship.toml の変更で作り直す）。LazyVim は
+  `lua/plugins/no-nerd-font.lua` で mini.icons を ascii にし、診断・git・補完・ステータス行・バッファの列・which-key・
+  snacks・lazy.nvim の画面のアイコンを文字に替える
 - `windows/profile.ps1` を zsh に合わせた: `ls`・`ll` を eza に（画面に出すときだけ。パイプの途中・スクリプト・リダイレクトでは
   Get-ChildItem のまま）、↑↓ で打ちかけの文字で始まる履歴を探す（zsh の history-substring-search の代わり）、履歴 10000 件、
   Esc 2 回で `sudo`（Windows の sudo があるとき）、`extract`（Windows 標準の tar）、`clipcopy`・`clippaste`。新しいソフトは要らない
