@@ -16,9 +16,9 @@ Claude Code on Bedrock）で、それ以外（Codex・Zed の AI など）は届
 
 ## 職場で必ず入れるもの
 
-- Windows（winget）: PowerShell 7・Windows Terminal・WSL・Git for Windows・Starship・zoxide・fzf・eza・bat・ripgrep・fd、
+- Windows（winget）: PowerShell 7・Windows Terminal・WSL・Git for Windows・Starship・zoxide・fzf・bat・ripgrep・fd、
   WinSCP・WinSSH-Pageant（WinSCP が Windows の ssh-agent の鍵を使う。自宅も同じ）
-- Ubuntu（apt）: スクリプトに要るもの（git・curl・unzip・tar・gzip・jq）、openssh-client、zsh・bat・eza・zoxide・ripgrep・vim、
+- Ubuntu（apt）: スクリプトに要るもの（git・curl・unzip・tar・gzip・jq）、openssh-client、zsh・bat・zoxide・ripgrep・vim、
   日本語（locales・language-pack-ja・fonts-noto-cjk・manpages-ja）。GitHub のリリースから starship・antidote・wsl2-ssh-agent
 - 入れないもの: 7-Zip・Everything・Docker Engine・Docker Desktop（有償化したので、コンテナは Rancher Desktop）・
   Discord・Slack・そのほか業務に関係ないもの
@@ -38,7 +38,7 @@ WezTerm も同じファイルを読む。許可が変わったら、もう一度
 
 | 申請するもの | allow の名前 | 入るもの | 通らなかったときの代わり |
 |---|---|---|---|
-| HackGen | `font` | HackGen Console NF（GitHub の公式リリース） | Windows 標準の Cascadia Mono（setup-work.ps1 が Windows Terminal に設定。アイコンは文字化けする） |
+| HackGen | `font` | HackGen Console NF（GitHub の公式リリース） | Windows 標準の Cascadia Mono（setup-work.ps1 が Windows Terminal に設定）。eza はアイコンが前提なので入れない（`ls`・`ll` は標準のまま）。目印 `~/.config/dotfiles/no-nerd-font` を置き、starship（`starship-plain.toml`）と LazyVim（`lua/plugins/no-nerd-font.lua`）はアイコンを文字に替える |
 | Neovim 本体 | `nvim` | Neovim・win32yank（Windows）、Neovim（Ubuntu）。`lazyvim` と**両方**通ったときだけ入る | 下の Zed、VS Code |
 | LazyVim とプラグイン | `lazyvim` | LazyVim と `lazy-lock.json` のプラグイン、Ubuntu では gcc・make・nodejs・npm・fd・fzf・python3-pynvim。`nvim` と**両方**通ったときだけ | 片方でも通らなければ Neovim はあきらめる → Zed（`zed`）か VS Code（`windows/vscode/keybindings.json` を足すと Ctrl+h/j/k/l・Alt+h/j/k/l・Alt+Shift+-/= が同じ）。Vim の操作がよければ拡張機能 Vim。Ubuntu の中は標準の `vim` |
 | WezTerm | `wezterm` | WezTerm（GitHub の公式リリース） | Windows Terminal（setup-work.ps1 が配色・フォント・キーをそろえる。[keybindings.md](keybindings.md)）。セッションの保存は Windows Terminal の「前のタブを戻す」（設定済み）。ワークスペースは無い |

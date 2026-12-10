@@ -131,7 +131,17 @@ function Step-Packages {
 }
 
 function Step-Fonts {
-    if (-not (Test-Allowed 'font')) { Write-Note 'fonts: 飛ばす（職場で font の許可が無い。端末は Cascadia Mono）'; return }
+    # Nerd Font が無いことの目印。profile.ps1・.zshrc・LazyVim はこれがあるとアイコンを使わない
+    $marker = Join-Path $HOME '.config\dotfiles\no-nerd-font'
+    if (-not (Test-Allowed 'font')) {
+        Write-Note 'fonts: 飛ばす（職場で font の許可が無い。端末は Cascadia Mono。eza は入れず、シェルと LazyVim はアイコンなし）'
+        if (-not (Test-Path -LiteralPath $marker)) {
+            New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null
+            Set-Content -LiteralPath $marker -Value 'font の許可が無い（windows/lib/setup-core.ps1 の Step-Fonts）' -Encoding utf8
+        }
+        return
+    }
+    Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
     Write-Step 'fonts: HackGen Console NF'
     Install-HackGen
 }

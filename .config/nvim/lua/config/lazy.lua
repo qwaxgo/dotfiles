@@ -35,6 +35,9 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- Nerd Font が無い PC（目印は ~/.config/dotfiles/no-nerd-font。lua/plugins/no-nerd-font.lua）では lazy.nvim の画面も文字で
+vim.g.dotfiles_no_nerd_font = (vim.uv or vim.loop).fs_stat(vim.fn.expand("~/.config/dotfiles/no-nerd-font")) ~= nil
+
 require("lazy").setup({
   spec = {
     { "LazyVim/LazyVim", import = "lazyvim.plugins" },
@@ -42,6 +45,13 @@ require("lazy").setup({
   },
   defaults = { lazy = false, version = false },
   install = { colorscheme = { "catppuccin", "tokyonight", "habamax" } },
+  ui = vim.g.dotfiles_no_nerd_font and {
+    icons = {
+      cmd = "cmd:", config = "cfg:", event = "ev:", favorite = "*", ft = "ft:", init = "init:", import = "imp:",
+      keys = "keys:", lazy = "zz ", loaded = "*", not_loaded = "o", plugin = "plug:", runtime = "rt:",
+      require = "req:", source = "src:", start = "start:", task = "+", list = { "*", "->", "+", "-" },
+    },
+  } or nil,
   -- 新しい版の確認はしない（上の「版の固定」）
   checker = { enabled = false },
   -- luarocks が要るプラグインは使っていない（:checkhealth の警告を出さない）

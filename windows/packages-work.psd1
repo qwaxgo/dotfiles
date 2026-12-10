@@ -22,7 +22,7 @@
             'Starship.Starship'
             'ajeetdsouza.zoxide'
             'junegunn.fzf'
-            'eza-community.eza'
+            'eza-community.eza'            # 許可 font（アイコンが Nerd Font 前提。無ければ ls・ll は標準のまま）
             'sharkdp.bat'
             'BurntSushi.ripgrep.MSVC'
             'sharkdp.fd'
@@ -61,6 +61,7 @@
         'Neovim.Neovim'         = @('nvim', 'lazyvim')
         'equalsraf.win32yank'   = @('nvim', 'lazyvim')
         'JesseDuffield.lazygit' = 'lazygit'
+        'eza-community.eza'     = 'font'
         'Microsoft.PowerToys'   = 'powertoys'
         'GitHub.cli'            = 'github'
         'SUSE.RancherDesktop'   = 'rancher'

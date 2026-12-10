@@ -38,7 +38,8 @@ style = "bold lavender"
 format = "[$path]($style)[$read_only]($read_only_style) "
 
 [git_branch]
-symbol = " "
+# 「# nerd-font:」の後ろは Nerd Font が無いときの値（.zshrc・windows/profile.ps1 が starship-plain.toml を作るときに替える）
+symbol = " "  # nerd-font: ""
 style = "bold mauve"
 
 [character]
