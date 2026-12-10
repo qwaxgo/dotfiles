@@ -73,7 +73,7 @@ pwsh -File $HOME\.dotfiles\windows\update-home.ps1 -Bump      # 自宅だけ: �
 | `windows/sandbox/run.ps1` | セットアップを Windows サンドボックス（まっさらな Windows）で通しで試す（`-Work -Allow nvim,lazyvim`、`-Only packages` など。結果は `%LOCALAPPDATA%\dotfiles\sandbox\`） |
 | `windows/packages-home.psd1` / `packages-work.psd1` | winget のアプリ（自宅 / 職場。職場はアプリごとに要る許可も） |
 | `allow.json` | 職場の許可の表（項目と説明。答えは各 PC の `profile.json` だけ） |
-| `windows/profile.ps1` | PowerShell 7 のプロファイル（PSReadLine・starship・zoxide・端末との連携）。zsh に合わせて `ls`・`ll` は eza（画面に出すときだけ。パイプの途中とスクリプトでは Get-ChildItem）、↑↓ は打ちかけの文字で始まる履歴の探索（どこかに含むものは Ctrl+R）、Esc 2 回で行の頭に `sudo`、`extract`・`clipcopy`・`clippaste`、履歴 10000 件。足すソフトは無い（eza・tar・sudo は入っていれば使う） |
+| `windows/profile.ps1` | PowerShell 7 のプロファイル（PSReadLine・starship・zoxide・端末との連携）。zsh に合わせて、行の編集は Emacs 風（Ctrl+A/E/K/U/W/Y。貼り付けは端末の Ctrl+Shift+V）、予測は打った後ろに薄く 1 つ（→ で受け入れ）、↑↓ は打ちかけの文字を含む履歴の探索、履歴はほかの PowerShell と共有（プロンプトのたびに読み込む）、`ls`・`ll` は eza（画面に出すときだけ。パイプの途中とスクリプトでは Get-ChildItem）、Esc 2 回で行の頭に `sudo`、`extract`・`clipcopy`・`clippaste`、履歴 10000 件。Nerd Font が無い（目印 `~/.config/dotfiles/no-nerd-font`）と eza と starship はアイコンなし。足すソフトは無い |
 | `windows/terminal/dotfiles.json` | Windows Terminal に足す設定 |
 | `windows/vscode/keybindings.json` | VS Code のキー（職場の代わり。手で足す） |
 | `.config/wezterm/` | WezTerm（Windows と Fedora の両方） |

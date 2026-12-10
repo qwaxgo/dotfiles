@@ -29,6 +29,10 @@ setopt share_history
 
 export PATH="$HOME/.local/bin:$PATH"
 
+# Line editing: Emacs keys (Ctrl+A/E, Ctrl+K/U/W, Ctrl+Y, Ctrl+R), the same as bash and windows/profile.ps1.
+# Set before the plugins bind their keys (zsh would pick vi keys from EDITOR=nvim otherwise)
+bindkey -e
+
 # 1. Antidote（プラグインマネージャ）
 if [[ -r ${ZDOTDIR:-~}/.antidote/antidote.zsh ]]; then
   source ${ZDOTDIR:-~}/.antidote/antidote.zsh
@@ -43,6 +47,32 @@ else
   autoload -U compinit && compinit
 fi
 
+# Up/Down: history entries that contain what is typed so far (zsh-history-substring-search;
+# plain previous/next when nothing is typed). windows/profile.ps1 does the same
+if (( $+widgets[history-substring-search-up] )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[OA' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  bindkey '^[OB' history-substring-search-down
+fi
+
+# Without a Nerd Font (a work PC without the font allow; linux/core/install.sh writes the marker): no icons.
+# Starship uses a plain copy of starship.toml plus its no-nerd-font preset, rebuilt when starship.toml changes
+_icons=auto
+if [[ -e ~/.config/dotfiles/no-nerd-font ]]; then
+  _icons=never
+  if command -v starship >/dev/null 2>&1 && [[ -r ~/.config/starship.toml ]]; then
+    _plain=~/.config/dotfiles/starship-plain.toml
+    if [[ ! $_plain -nt ~/.config/starship.toml ]]; then
+      { sed -E 's/^([a-z_]+) = .*# nerd-font: (.*)$/\1 = \2/' ~/.config/starship.toml
+        starship preset no-nerd-font | grep -v '^"\$schema"'
+      } >| $_plain
+    fi
+    export STARSHIP_CONFIG=$_plain
+    unset _plain
+  fi
+fi
+
 # 4. Starship
 command -v starship >/dev/null 2>&1 && eval "$(starship init zsh)"
 
@@ -51,9 +81,10 @@ command -v zoxide >/dev/null 2>&1 && eval "$(zoxide init zsh)"
 
 # 6. ls の代わりに eza（--icons は値付きで。素の --icons は次の引数を食べる）
 if command -v eza >/dev/null 2>&1; then
-  alias ls='eza --icons=auto'
-  alias ll='eza -l --icons=auto --git'
+  alias ls="eza --icons=$_icons"
+  alias ll="eza -l --icons=$_icons --git"
 fi
+unset _icons
 
 # 7. ホストだけの設定（SSH エージェント、WSL のブラウザなど）。コンテナには入らない
 for _f in ~/.config/zsh/*.zsh(N); do source "$_f"; done
