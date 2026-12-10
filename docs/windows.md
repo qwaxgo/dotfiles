@@ -38,7 +38,7 @@ PowerShell 7 が無ければ入れて、続きは PowerShell 7 で実行する�
 | `profile` | 自宅 / 職場を `~/.config/dotfiles/profile.json` に |
 | `packages` | winget のアプリ（自宅は `windows/packages-home.psd1`: core・ssh・tools（Tera Term・サクラエディタ・DuckDB・LogExpert も）・powertoys・dev・apps・drivers。職場は `windows/packages-work.psd1`: core（端末・シェル・エディタの最低限。Neovim は `nvim` と `lazyvim` の両方の許可）・ssh・tools（Tera Term・サクラエディタ・DuckDB・LogExpert。それぞれ許可があれば）・powertoys・work（GitHub CLI・Rancher Desktop・Zoom・Zed。許可があれば）。両方: ssh（WinSCP・WinSSH-Pageant）。Microsoft 365 のアプリは会社の管理なので入れない）。WezTerm は winget ではなく GitHub の nightly の zip を `%LOCALAPPDATA%\Programs\WezTerm` に（`lib/wezterm.ps1`。winget の nightly はハッシュが合わなくなる） |
 | `fonts` | HackGen Console NF（`pins/releases.json` の版を sha256 を確かめて、自分のユーザーに）。職場は allow に `font` があるときだけ（無ければ Windows Terminal は Cascadia Mono） |
-| `links` | `~/.config/wezterm`・`%LOCALAPPDATA%\nvim` を dotfiles に（ジャンクション） |
+| `links` | `~/.config/wezterm`・`%LOCALAPPDATA%\nvim` を dotfiles に（ジャンクション）。職場の nvim は `nvim` と `lazyvim` の両方の許可があるときだけ |
 | `pwsh` | `$PROFILE` に `windows/profile.ps1` を読む 1 行を書く（前のものは `~/.dotfiles-backup` へ）。実行ポリシーを RemoteSigned に |
 | `terminal` | Windows Terminal の設定に `windows/terminal/dotfiles.json` を足す（WezTerm に近づける: 既定は PowerShell 7、フォント、Catppuccin Mocha、余白・カーソル、Leader の代わりの Alt+Shift のキー、前のタブを戻す。ほかの設定は残す。前の設定は `~/.dotfiles-backup` へ） |
 | `shortcuts` | WezTerm の起動先（PowerShell、WSL のディストロごと）をスタートメニューに。PowerToys Run・コマンド パレットから開ける |
@@ -73,7 +73,7 @@ pwsh -File $HOME\.dotfiles\windows\update-home.ps1 -Bump      # 自宅だけ: �
 | `windows/sandbox/run.ps1` | セットアップを Windows サンドボックス（まっさらな Windows）で通しで試す（`-Work -Allow nvim,lazyvim`、`-Only packages` など。結果は `%LOCALAPPDATA%\dotfiles\sandbox\`） |
 | `windows/packages-home.psd1` / `packages-work.psd1` | winget のアプリ（自宅 / 職場。職場はアプリごとに要る許可も） |
 | `allow.json` | 職場の許可の表（項目と説明。答えは各 PC の `profile.json` だけ） |
-| `windows/profile.ps1` | PowerShell 7 のプロファイル（PSReadLine・starship・zoxide・端末との連携） |
+| `windows/profile.ps1` | PowerShell 7 のプロファイル（PSReadLine・starship・zoxide・端末との連携）。zsh に合わせて `ls`・`ll` は eza（画面に出すときだけ。パイプの途中とスクリプトでは Get-ChildItem）、↑↓ は打ちかけの文字で始まる履歴の探索（どこかに含むものは Ctrl+R）、Esc 2 回で行の頭に `sudo`、`extract`・`clipcopy`・`clippaste`、履歴 10000 件。足すソフトは無い（eza・tar・sudo は入っていれば使う） |
 | `windows/terminal/dotfiles.json` | Windows Terminal に足す設定 |
 | `windows/vscode/keybindings.json` | VS Code のキー（職場の代わり。手で足す） |
 | `.config/wezterm/` | WezTerm（Windows と Fedora の両方） |

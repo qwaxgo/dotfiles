@@ -1,7 +1,8 @@
 ﻿# PowerShell 7 のプロファイル（dotfiles）。$PROFILE には windows/setup-*.ps1 が、これを読む 1 行だけを書く
 # （$PROFILE は OneDrive の中にあることが多く、リンクにすると同期で壊れるため）。
 #
-# ls・rm・cp・cat などの標準の別名はそのまま（オプションは PowerShell の流儀）。
+# zsh（.zshrc・.zsh_plugins.txt）に合わせる: ls・ll は eza、↑↓ は履歴の探索、Esc Esc で sudo、extract・clipcopy。
+# rm・cp・cat などほかの標準の別名はそのまま（オプションは PowerShell の流儀）。
 # 足りないツールは setup-*.ps1 が入れる（ここでは入れない。起動を遅くしないため）。
 
 $global:DotfilesDir = Split-Path -Parent $PSScriptRoot
@@ -20,6 +21,26 @@ if (Get-Module -ListAvailable -Name PSReadLine) {
     Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
     Set-PSReadLineKeyHandler -Key Ctrl+d -Function DeleteCharOrExit
     Set-PSReadLineKeyHandler -Key Ctrl+z -Function Undo
+    # 履歴（zsh の HISTSIZE と同じ 10000 件）。↑↓ は打ちかけの文字で始まる履歴だけを探す
+    # （zsh の history-substring-search の代わり。予測の一覧が出ているときは一覧の中を動く）。
+    # 文字列のどこかに含む履歴を探すのは Ctrl+R（打つたびに絞り込む。もう一度 Ctrl+R で次）
+    Set-PSReadLineOption -MaximumHistoryCount 10000
+    Set-PSReadLineKeyHandler -Key UpArrow -Function HistorySearchBackward
+    Set-PSReadLineKeyHandler -Key DownArrow -Function HistorySearchForward
+    # Esc を 2 回で行の頭に sudo（oh-my-zsh の sudo と同じ。Windows の sudo が有効なときだけ）
+    if (Get-Command sudo.exe -ErrorAction SilentlyContinue) {
+        Set-PSReadLineKeyHandler -Chord 'Escape,Escape' -BriefDescription 'sudo' -ScriptBlock {
+            # 打ちかけの行に。空なら前のコマンドに付ける
+            $line = $null; $cursor = $null
+            [Microsoft.PowerShell.PSConsoleReadLine]::GetBufferState([ref]$line, [ref]$cursor)
+            if ($line) {
+                if ($line -notmatch '^sudo ') { [Microsoft.PowerShell.PSConsoleReadLine]::Replace(0, $line.Length, "sudo $line") }
+            } else {
+                $last = Get-History -Count 1
+                if ($last) { [Microsoft.PowerShell.PSConsoleReadLine]::Insert("sudo $($last.CommandLine)") }
+            }
+        }
+    }
 }
 
 # ---------------------------------------------------------------- 端末との連携
@@ -88,6 +109,31 @@ if (Get-Command starship.exe -ErrorAction SilentlyContinue) {
 if (Get-Command zoxide.exe -ErrorAction SilentlyContinue) {
     Invoke-Expression (& { (zoxide.exe init powershell | Out-String) })
 }
+
+# ---------------------------------------------------------------- ls の代わりに eza（.zshrc と同じ）
+# eza が出すのは文字なので、画面に出すときだけ eza にする。スクリプトの中・パイプの途中（ls | ...）・
+# リダイレクトのときは標準の Get-ChildItem（オブジェクト）のまま動く
+function global:Test-DotfilesEzaOutput([Management.Automation.InvocationInfo]$Inv) {
+    -not $Inv.ScriptName -and $Inv.PipelineLength -le 1 -and -not [Console]::IsOutputRedirected
+}
+if (Get-Command eza.exe -ErrorAction SilentlyContinue) {
+    Remove-Item Alias:ls -Force -ErrorAction SilentlyContinue
+    function global:ls {
+        if (Test-DotfilesEzaOutput $MyInvocation) { eza.exe --icons=auto @args } else { Get-ChildItem @args }
+    }
+    function global:ll {
+        if (Test-DotfilesEzaOutput $MyInvocation) { eza.exe -l --icons=auto --git @args } else { Get-ChildItem @args }
+    }
+}
+
+# ---------------------------------------------------------------- oh-my-zsh の extract・clipboard の代わり
+# extract <アーカイブ>: Windows 標準の tar（bsdtar）で zip・tar.gz・tar.xz などを今のフォルダに展開
+function global:extract {
+    foreach ($a in $args) { tar.exe -xf $a; if ($LASTEXITCODE -ne 0) { Write-Warning "展開できなかった: $a" } }
+}
+# clipcopy / clippaste（zsh と同じ名前）
+Set-Alias -Name clipcopy -Value Set-Clipboard -Scope Global
+Set-Alias -Name clippaste -Value Get-Clipboard -Scope Global
 
 # ---------------------------------------------------------------- エディタ
 if (Get-Command nvim.exe -ErrorAction SilentlyContinue) {
