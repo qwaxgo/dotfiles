@@ -4,6 +4,11 @@ dotfiles の変更の記録（Claude の作業もここに書く）。新しい�
 
 ## 2026-12-10
 
+- HackGen（許可 `font`）が通らなかった職場の代わりを足した: 新しい許可 `nerdfont` で CaskaydiaCove Nerd Font Mono（winget の
+  フォントの置き場 `winget-font`。Nerd Fonts の作者のもの）を入れ、Windows Terminal は `CaskaydiaCove Nerd Font Mono, BIZ UDGothic`
+  （日本語は Windows 標準の BIZ UDゴシック）。どちらも無ければ `Cascadia Mono, BIZ UDGothic` とアイコンなし（目印）。
+  eza は `font` か `nerdfont` で入れる（packages-work.psd1 の Allow に「どれか 1 つ」の `'a|b'` を足した）。Windows の目印は
+  許可でなく、Nerd Font が実際に入ったかで置く。update は CaskaydiaCove もほかのアプリと同じく 7 日待ってから
 - 行の編集を zsh も PowerShell も Emacs 風にそろえた（zsh は `bindkey -e` を明示。`EDITOR=nvim` から vi 風にならないように。
   PowerShell は `-EditMode Emacs`）。↑↓ はどちらも打ちかけの文字を含む履歴の探索（zsh は history-substring-search を割り当て、
   PowerShell は同じ動きを自前で）。PowerShell の予測は zsh-autosuggestions と同じ薄い 1 つ（InlineView）にし、履歴を
