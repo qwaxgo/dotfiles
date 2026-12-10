@@ -139,7 +139,11 @@ function Step-Fonts {
 function Step-Links {
     Write-Step 'links: 設定のフォルダを dotfiles に向ける'
     Set-Link (Join-Path $HOME '.config\wezterm') (Join-Path $script:Dotfiles '.config\wezterm')
-    Set-Link (Join-Path $env:LOCALAPPDATA 'nvim') (Join-Path $script:Dotfiles '.config\nvim')
+    if (Test-NvimAllowed) {
+        Set-Link (Join-Path $env:LOCALAPPDATA 'nvim') (Join-Path $script:Dotfiles '.config\nvim')
+    } else {
+        Write-Note 'nvim の設定: 飛ばす（職場で nvim と lazyvim の両方の許可が要る）'
+    }
 }
 
 function Step-Pwsh {
@@ -216,6 +220,7 @@ function Step-WezTerm {
 }
 
 function Step-Nvim {
+    if (-not (Test-NvimAllowed)) { Write-Note 'nvim: 飛ばす（職場で nvim と lazyvim の両方の許可が要る）'; return }
     if (-not (Test-Command nvim)) { Write-Note 'nvim: 飛ばす（Neovim が無い）'; return }
     Write-Step 'nvim: LazyVim のプラグインを lazy-lock.json の版で入れる'
     nvim --headless '+Lazy! restore' +qa

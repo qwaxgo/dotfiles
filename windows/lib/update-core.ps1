@@ -114,7 +114,7 @@ function Step-WezTerm {
 }
 
 function Step-Nvim {
-    if (-not (Test-Command nvim)) { return }
+    if (-not (Test-NvimAllowed) -or -not (Test-Command nvim)) { return }
     Write-Step 'nvim: プラグインを lazy-lock.json の版に'
     if ($DryRun) { return }
     nvim --headless '+Lazy! restore' +qa

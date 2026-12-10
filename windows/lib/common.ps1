@@ -61,6 +61,10 @@ function Test-Allowed([string]$Name) {
     return @($p.allow) -contains $Name
 }
 
+# Neovim と LazyVim は両方の許可が要る（Linux の nvim_allowed と同じ）。片方でも無ければ、Neovim が入っていても
+# LazyVim の設定は置かない（置くと nvim を開いたときにプラグインを落とす）
+function Test-NvimAllowed { (Test-Allowed 'nvim') -and (Test-Allowed 'lazyvim') }
+
 # ---------------------------------------------------------------- リンク
 # ディレクトリはジャンクション（管理者も開発者モードも要らない）、ファイルはシンボリックリンク
 # （開発者モードが要る。無ければコピーして警告）。既にあるもの（リンク以外）は ~/.dotfiles-backup に移す
@@ -145,5 +149,10 @@ function Invoke-Cooldown([string[]]$Arguments) {
         return
     }
     Push-Location $script:Dotfiles
-    try { nvim -l scripts/cooldown.lua @Arguments } finally { Pop-Location }
+    # nvim の出力は UTF-8。コンソールの既定（CP932）のままだと日本語が化ける
+    $enc = [Console]::OutputEncoding
+    try {
+        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+        nvim -l scripts/cooldown.lua @Arguments
+    } finally { [Console]::OutputEncoding = $enc; Pop-Location }
 }

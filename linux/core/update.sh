@@ -140,7 +140,7 @@ step_wezterm() {
 
 
 step_nvim() {
-  have nvim || return 0
+  nvim_allowed && have nvim || return 0
   log "nvim: プラグインを lazy-lock.json の版に"
   run nvim --headless "+Lazy! restore" +qa || warn "Lazy restore が失敗した: nvim を開いて :Lazy で確かめる"
 }

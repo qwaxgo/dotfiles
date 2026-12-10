@@ -165,7 +165,11 @@ link_one() {
 step_link() {
   log "link: dotfiles ($DOTFILES_DIR) を ~ にリンク"
   local rel f
-  for rel in "${LINKS[@]}"; do link_one "$rel"; done
+  for rel in "${LINKS[@]}"; do
+    # LazyVim の設定は nvim と lazyvim の両方の許可があるときだけ（置くと nvim を開いたときにプラグインを落とす）
+    if [[ $rel == .config/nvim ]] && ! nvim_allowed; then note "nvim の設定: 飛ばす（職場で nvim と lazyvim の両方の許可が要る）"; continue; fi
+    link_one "$rel"
+  done
   if ! is_wsl; then for rel in "${NATIVE_LINKS[@]}"; do link_one "$rel"; done; fi
   for f in "$DOTFILES_DIR"/.local/bin/*; do link_one ".local/bin/$(basename "$f")"; done
 }
