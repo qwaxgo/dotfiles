@@ -2,6 +2,15 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-10
+
+- `windows/profile.ps1` を zsh に合わせた: `ls`・`ll` を eza に（画面に出すときだけ。パイプの途中・スクリプト・リダイレクトでは
+  Get-ChildItem のまま）、↑↓ で打ちかけの文字で始まる履歴を探す（zsh の history-substring-search の代わり）、履歴 10000 件、
+  Esc 2 回で `sudo`（Windows の sudo があるとき）、`extract`（Windows 標準の tar）、`clipcopy`・`clippaste`。新しいソフトは要らない
+- 職場で Neovim の設定（LazyVim）を置くのは `nvim` と `lazyvim` の両方の許可があるときだけにした（Windows の `links`・`nvim`・
+  update の `nvim`、Linux の `link`・update の `nvim`）。前は Neovim が入っていれば設定を置き、開くとプラグインを落としていた
+- Windows の `Invoke-Cooldown`: nvim の UTF-8 の出力が化けていた（「そのまま」が `縺昴・縺ｾ縺ｾ`）のを直した
+
 ## 2026-12-08
 
 - ワンボタンで全部コミットする `scripts/commit-plan.ps1`: Claude が `.git/commit-plan.json` に作業ごとのコミット（メッセージと
