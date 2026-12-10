@@ -3,17 +3,33 @@
 . (Join-Path $PSScriptRoot 'common.ps1')
 
 $script:FontFamily = 'HackGen Console NF'
+# HackGen が通らなかった職場の代わり（許可 nerdfont）: Nerd Fonts の作者の CaskaydiaCove を winget のフォントの置き場から。
+# 日本語の字は無いので、Windows 標準の BIZ UDゴシックを後ろに並べる（lib/terminal.ps1）
+$script:AltFontId = 'ryanoasis.CaskaydiaCove'
+$script:AltFontFace = 'CaskaydiaCove Nerd Font Mono'
+# 日本語を補う Windows 標準のフォント（Windows 10 1809 から入っている。入れなくてよい）
+$script:JapaneseFallbackFace = 'BIZ UDGothic'
 
-function Test-HackGenInstalled {
+function Test-FontInstalled([string]$RegexName, [string]$FilePattern) {
     foreach ($key in 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts', 'HKLM:\Software\Microsoft\Windows NT\CurrentVersion\Fonts') {
         $props = Get-ItemProperty -LiteralPath $key -ErrorAction SilentlyContinue
-        if ($props -and ($props.PSObject.Properties.Name -match '^HackGen ?Console ?NF')) { return $true }
+        if ($props -and ($props.PSObject.Properties.Name -match $RegexName)) { return $true }
     }
     foreach ($dir in (Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'), (Join-Path $env:WINDIR 'Fonts')) {
-        if (Get-ChildItem -LiteralPath $dir -Filter 'HackGenConsoleNF-*.ttf' -ErrorAction SilentlyContinue) { return $true }
+        if (Get-ChildItem -LiteralPath $dir -Filter $FilePattern -ErrorAction SilentlyContinue) { return $true }
     }
     $false
 }
+
+function Test-AltNerdFontInstalled { Test-FontInstalled '^CaskaydiaCove ?Nerd ?Font ?Mono' 'CaskaydiaCoveNerdFontMono-*.ttf' }
+
+function Install-AltNerdFont {
+    if (Test-AltNerdFontInstalled) { Write-Note "$script:AltFontFace（入っている）"; return }
+    Install-WingetPackages @($script:AltFontId) -Source 'winget-font'
+    if (-not (Test-AltNerdFontInstalled)) { Write-Warn "$script:AltFontFace が見つからない（winget の出力を確かめる）" }
+}
+
+function Test-HackGenInstalled { Test-FontInstalled '^HackGen ?Console ?NF' 'HackGenConsoleNF-*.ttf' }
 
 function Install-HackGen([switch]$Force) {
     $pin = Get-ReleasePin 'hackgen'

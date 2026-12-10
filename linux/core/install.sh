@@ -137,17 +137,17 @@ step_zsh() {
   install_antidote
   # starship: ディストロのパッケージは無いか古いので、ピンのリリース（~/.local/bin）
   install_starship
-  # Nerd Font が無い PC（職場で font の許可が無く、Windows の端末が Cascadia Mono）: eza は入れず、目印を置く
+  # Nerd Font が無い PC（職場で font も nerdfont も許可が無く、Windows の端末が Cascadia Mono）: eza は入れず、目印を置く
   # （.zshrc・windows/profile.ps1・LazyVim は目印があるとアイコンを使わない）
   local marker=$HOME/.config/dotfiles/no-nerd-font
-  if allowed font; then
+  if nerd_font_allowed; then
     rm -f "$marker"
     have eza || pkg eza
     have eza || warn "eza が入らなかった: ls は素の ls のまま（.zshrc は eza が無ければ alias しない）"
   else
     mkdir -p "${marker%/*}"
-    [[ -e $marker ]] || echo "font の許可が無い（linux/core/install.sh の step_zsh）" > "$marker"
-    note "eza: 飛ばす（職場で font の許可が無い。ls は素の ls、starship・LazyVim はアイコンなし）"
+    [[ -e $marker ]] || echo "font も nerdfont も許可が無い（linux/core/install.sh の step_zsh）" > "$marker"
+    note "eza: 飛ばす（職場で font も nerdfont も許可が無い。ls は素の ls、starship・LazyVim はアイコンなし）"
   fi
   local zsh_path
   zsh_path=$(command -v zsh)

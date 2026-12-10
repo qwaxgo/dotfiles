@@ -133,6 +133,8 @@ save_home_profile() {
 }
 # Neovim は本体（nvim）と LazyVim（lazyvim）の両方の許可が要る。片方でも無ければ Neovim は入れない
 nvim_allowed() { allowed nvim && allowed lazyvim; }
+# Nerd Font のどちらか: HackGen（font）か、代わりの CaskaydiaCove（nerdfont。Windows の winget で入れ、端末は Windows 側）
+nerd_font_allowed() { allowed font || allowed nerdfont; }
 allowed() {
   [[ $(profile_name) == work ]] || return 0
   _profile_flat | grep -oE '"allow"[[:space:]]*:[[:space:]]*\[[^]]*\]' | grep -qE "\"$1\""

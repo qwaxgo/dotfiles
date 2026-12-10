@@ -3,7 +3,8 @@
   "items": [
     { "name": "nvim", "label": "Neovim 本体（エディタ。Windows の win32yank も）。lazyvim と両方の許可が要る" },
     { "name": "lazyvim", "label": "LazyVim（Neovim の設定とプラグイン約 30 個・Mason の言語サーバー。Ubuntu の gcc・make・nodejs・npm・fd・fzf）。nvim と両方の許可が要る" },
-    { "name": "font", "label": "HackGen Console NF（端末用の日本語フォント。GitHub の公式リリース。無ければ Cascadia Mono で、eza は入れず、starship・LazyVim はアイコンなし）" },
+    { "name": "font", "label": "HackGen Console NF（端末用の日本語フォント。GitHub の公式リリース。無ければ次の nerdfont）" },
+    { "name": "nerdfont", "label": "CaskaydiaCove Nerd Font（font が通らなかったときの代わり。winget のフォントの置き場。日本語は Windows 標準の BIZ UDゴシックで補う）。font も nerdfont も無ければ Cascadia Mono で、eza は入れず、starship・LazyVim はアイコンなし" },
     { "name": "wezterm", "label": "WezTerm（端末。GitHub の公式リリース）" },
     { "name": "lazygit", "label": "lazygit（Git の操作）" },
     { "name": "powertoys", "label": "PowerToys（Windows の便利機能）" },

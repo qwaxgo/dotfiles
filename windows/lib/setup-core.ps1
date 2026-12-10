@@ -130,20 +130,25 @@ function Step-Packages {
     if (Test-Allowed 'wezterm') { Install-WezTerm } else { Write-Note 'WezTerm は飛ばす（職場で wezterm の許可が無い）' }
 }
 
+# 端末のフォントは 3 段: HackGen（許可 font）→ CaskaydiaCove + BIZ UDゴシック（許可 nerdfont）→ Cascadia Mono（アイコンなし）
 function Step-Fonts {
-    # Nerd Font が無いことの目印。profile.ps1・.zshrc・LazyVim はこれがあるとアイコンを使わない
-    $marker = Join-Path $HOME '.config\dotfiles\no-nerd-font'
-    if (-not (Test-Allowed 'font')) {
-        Write-Note 'fonts: 飛ばす（職場で font の許可が無い。端末は Cascadia Mono。eza は入れず、シェルと LazyVim はアイコンなし）'
-        if (-not (Test-Path -LiteralPath $marker)) {
-            New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null
-            Set-Content -LiteralPath $marker -Value 'font の許可が無い（windows/lib/setup-core.ps1 の Step-Fonts）' -Encoding utf8
-        }
-        return
+    if (Test-Allowed 'font') {
+        Write-Step 'fonts: HackGen Console NF'
+        Install-HackGen
+    } elseif (Test-Allowed 'nerdfont') {
+        Write-Step "fonts: $script:AltFontFace（font の許可が無いので代わり。日本語は $script:JapaneseFallbackFace）"
+        Install-AltNerdFont
+    } else {
+        Write-Note 'fonts: 飛ばす（職場で font も nerdfont も許可が無い。端末は Cascadia Mono。eza は入れず、シェルと LazyVim はアイコンなし）'
     }
-    Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
-    Write-Step 'fonts: HackGen Console NF'
-    Install-HackGen
+    # Nerd Font が無いことの目印（入らなかったときも）。profile.ps1・.zshrc・LazyVim はこれがあるとアイコンを使わない
+    $marker = Join-Path $HOME '.config\dotfiles\no-nerd-font'
+    if ((Test-HackGenInstalled) -or (Test-AltNerdFontInstalled)) {
+        Remove-Item -LiteralPath $marker -Force -ErrorAction SilentlyContinue
+    } elseif (-not (Test-Path -LiteralPath $marker)) {
+        New-Item -ItemType Directory -Force (Split-Path $marker) | Out-Null
+        Set-Content -LiteralPath $marker -Value 'Nerd Font が無い（windows/lib/setup-core.ps1 の Step-Fonts）' -Encoding utf8
+    }
 }
 
 function Step-Links {

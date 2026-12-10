@@ -24,28 +24,29 @@ function Get-PackageList([ValidateSet('Home', 'Work')][string]$ProfileName, [str
         $data.Groups[$g]
     }
     $allow = if ($data.ContainsKey('Allow')) { $data.Allow } else { @{} }
-    # 許可は 1 つか、全部が要る配列（Neovim は本体 nvim と LazyVim の lazyvim の両方）
+    # 許可は 1 つか、全部が要る配列（Neovim は本体 nvim と LazyVim の lazyvim の両方）。'a|b' はどれか 1 つ（eza は font か nerdfont）
     $ids | Select-Object -Unique | Where-Object {
-        $missing = @($allow[$_] | Where-Object { $_ -and -not (Test-Allowed $_) })
+        $missing = @($allow[$_] | Where-Object { $_ -and -not (@($_ -split '\|') | Where-Object { Test-Allowed $_ }) })
         if ($missing.Count) {
-            Write-Note "$_ は飛ばす（職場で $($missing -join '・') の許可が無い）"
+            Write-Note "$_ は飛ばす（職場で $(($missing -replace '\|', ' か ') -join '・') の許可が無い）"
             return $false
         }
         $true
     }
 }
 
-function Test-WingetInstalled([string]$Id) {
-    $null = winget list --exact --id $Id --source winget --accept-source-agreements --disable-interactivity 2>$null
+function Test-WingetInstalled([string]$Id, [string]$Source = 'winget') {
+    $null = winget list --exact --id $Id --source $Source --accept-source-agreements --disable-interactivity 2>$null
     $LASTEXITCODE -eq 0
 }
 
-function Install-WingetPackages([string[]]$Ids) {
+# -Source winget-font: winget のフォントの置き場（CaskaydiaCove など）
+function Install-WingetPackages([string[]]$Ids, [string]$Source = 'winget') {
     if (-not (Test-Command winget)) {
         throw 'winget が無い: Microsoft Store で「アプリ インストーラー」を入れてから、もう一度'
     }
     foreach ($id in $Ids) {
-        if (Test-WingetInstalled $id) {
+        if (Test-WingetInstalled $id $Source) {
             Write-Note "$id（入っている）"
             continue
         }
@@ -59,7 +60,7 @@ function Install-WingetPackages([string[]]$Ids) {
         $timedOut = $false
         for ($try = 1; $try -le 4; $try++) {
             $p = Start-Process -FilePath winget -PassThru -WindowStyle Hidden -RedirectStandardOutput $log -ArgumentList @(
-                'install', '--exact', '--id', $id, '--source', 'winget', '--silent',
+                'install', '--exact', '--id', $id, '--source', $Source, '--silent',
                 '--accept-package-agreements', '--accept-source-agreements', '--disable-interactivity')
             $null = $p.Handle   # 先にハンドルを取っておかないと、終わった後の ExitCode が空になる
             if (-not $p.WaitForExit(20 * 60 * 1000)) {
@@ -104,7 +105,7 @@ function Install-AgedModule([string]$Name) {
 }
 
 # ---------------------------------------------------------------- 7 日待ってから更新
-function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
+function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun, [string]$Source = 'winget') {
     Install-AgedModule 'Microsoft.WinGet.Client'
     $seen = Read-JsonFile $script:WingetSeen
     if (-not $seen) { $seen = @{} }
@@ -112,7 +113,7 @@ function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
     $limit = $now.AddDays(-$script:CooldownDays)
 
     foreach ($id in $Ids) {
-        $pkg = Get-WinGetPackage -Id $id -MatchOption Equals -Source winget -ErrorAction SilentlyContinue | Select-Object -First 1
+        $pkg = Get-WinGetPackage -Id $id -MatchOption Equals -Source $Source -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $pkg -or -not $pkg.InstalledVersion) { continue }   # 入っていない（入れるのは setup-*.ps1）
         if (-not $seen.ContainsKey($id)) { $seen[$id] = @{} }
         $installed = $pkg.InstalledVersion
@@ -133,7 +134,7 @@ function Update-WingetPackagesWithCooldown([string[]]$Ids, [switch]$DryRun) {
         if ($ready) {
             Write-Step "$id $installed -> $ready（見てから $script:CooldownDays 日以上）"
             if (-not $DryRun) {
-                $r = Update-WinGetPackage -Id $id -Version $ready -MatchOption Equals -Source winget -Mode Silent
+                $r = Update-WinGetPackage -Id $id -Version $ready -MatchOption Equals -Source $Source -Mode Silent
                 if ($r.Status -ne 'Ok') { Write-Warn "$id の更新: $($r.Status) $($r.ExtendedErrorCode)" }
             }
         } elseif ($waiting) {

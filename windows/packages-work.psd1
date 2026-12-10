@@ -10,7 +10,8 @@
     #
     # Groups:  グループ名 → winget の ID
     # Default: 入れるグループ
-    # Allow:   許可が要る ID → 許可の名前（~/.config/dotfiles/profile.json の allow。項目と説明は allow.json）
+    # Allow:   許可が要る ID → 許可の名前（~/.config/dotfiles/profile.json の allow。項目と説明は allow.json）。
+    #          配列は全部が要る、'a|b' はどれか 1 つでよい
     # WezTerm（許可 wezterm）は winget ではなく lib/wezterm.ps1 が GitHub の公式リリースの zip で入れる
     Groups  = @{
         # 端末・シェル・エディタの最低限
@@ -22,7 +23,7 @@
             'Starship.Starship'
             'ajeetdsouza.zoxide'
             'junegunn.fzf'
-            'eza-community.eza'            # 許可 font（アイコンが Nerd Font 前提。無ければ ls・ll は標準のまま）
+            'eza-community.eza'            # 許可 font か nerdfont（アイコンが Nerd Font 前提。無ければ ls・ll は標準のまま）
             'sharkdp.bat'
             'BurntSushi.ripgrep.MSVC'
             'sharkdp.fd'
@@ -61,7 +62,7 @@
         'Neovim.Neovim'         = @('nvim', 'lazyvim')
         'equalsraf.win32yank'   = @('nvim', 'lazyvim')
         'JesseDuffield.lazygit' = 'lazygit'
-        'eza-community.eza'     = 'font'
+        'eza-community.eza'     = 'font|nerdfont'
         'Microsoft.PowerToys'   = 'powertoys'
         'GitHub.cli'            = 'github'
         'SUSE.RancherDesktop'   = 'rancher'

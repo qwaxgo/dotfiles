@@ -12,7 +12,7 @@ WORK_OS=ubuntu
 PKG_BASE_ubuntu=(git curl unzip tar gzip jq openssh-client zsh bat zoxide ripgrep vim locales)
 # 日本語の表示・メッセージ・マニュアル
 PKG_LOCALE_ubuntu=(language-pack-ja fonts-noto-cjk manpages-ja)
-# eza は許可 font があるときだけ（アイコンが Nerd Font 前提。install.sh の step_zsh）
+# eza は許可 font か nerdfont があるときだけ（アイコンが Nerd Font 前提。install.sh の step_zsh）
 PKG_ZSH=(zsh zoxide jq)
 # allow に nvim があるときだけ（step_lazyvim）
 PKG_LAZYVIM_ubuntu=(git gcc make unzip curl ripgrep fd-find fzf nodejs npm python3-pynvim)

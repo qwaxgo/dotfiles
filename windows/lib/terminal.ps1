@@ -39,9 +39,12 @@ function Set-WindowsTerminalSettings([string]$Path) {
     # 閉じたときのタブ・ペインを次に開いたとき戻す（WezTerm の harbor が使えない職場でも、近いことができる）
     foreach ($k in $frag.global.Keys) { $s[$k] = $frag.global[$k] }
     foreach ($k in $frag.defaults.Keys) { $s.profiles.defaults[$k] = $frag.defaults[$k] }
-    # HackGen が無い（職場で font の許可が無い）ときは Windows 標準の Cascadia Mono（見つからないという警告を出さない）
+    # HackGen が無い（職場で font の許可が無い）ときの代わり（見つからないという警告を出さない）:
+    # CaskaydiaCove Nerd Font（許可 nerdfont）か Windows 標準の Cascadia Mono。どちらも日本語の字が無いので、
+    # Windows 標準の BIZ UDゴシックを後ろに並べる（1.21 から、CSS の font-family のように並べて書ける）
     if ((Get-Command Test-HackGenInstalled -ErrorAction SilentlyContinue) -and -not (Test-HackGenInstalled)) {
-        $s.profiles.defaults['font'] = [ordered]@{ face = 'Cascadia Mono'; size = $frag.defaults.font.size }
+        $first = if (Test-AltNerdFontInstalled) { $script:AltFontFace } else { 'Cascadia Mono' }
+        $s.profiles.defaults['font'] = [ordered]@{ face = "$first, $script:JapaneseFallbackFace"; size = $frag.defaults.font.size }
     }
 
     foreach ($p in $s.profiles.list) {

@@ -38,7 +38,8 @@ WezTerm も同じファイルを読む。許可が変わったら、もう一度
 
 | 申請するもの | allow の名前 | 入るもの | 通らなかったときの代わり |
 |---|---|---|---|
-| HackGen | `font` | HackGen Console NF（GitHub の公式リリース） | Windows 標準の Cascadia Mono（setup-work.ps1 が Windows Terminal に設定）。eza はアイコンが前提なので入れない（`ls`・`ll` は標準のまま）。目印 `~/.config/dotfiles/no-nerd-font` を置き、starship（`starship-plain.toml`）と LazyVim（`lua/plugins/no-nerd-font.lua`）はアイコンを文字に替える |
+| HackGen | `font` | HackGen Console NF（GitHub の公式リリース） | 次の `nerdfont` |
+| HackGen の代わり | `nerdfont` | CaskaydiaCove Nerd Font Mono（winget のフォントの置き場 `winget-font` の `ryanoasis.CaskaydiaCove`。Nerd Fonts の作者のもの。ファイルは GitHub のリリース）。日本語は Windows 標準の BIZ UDゴシックで補う（Windows Terminal に `CaskaydiaCove Nerd Font Mono, BIZ UDGothic`） | Windows 標準の Cascadia Mono と BIZ UDゴシック（setup-work.ps1 が Windows Terminal に設定）。eza はアイコンが前提なので入れない（`ls`・`ll` は標準のまま）。目印 `~/.config/dotfiles/no-nerd-font` を置き、starship（`starship-plain.toml`）と LazyVim（`lua/plugins/no-nerd-font.lua`）はアイコンを文字に替える |
 | Neovim 本体 | `nvim` | Neovim・win32yank（Windows）、Neovim（Ubuntu）。`lazyvim` と**両方**通ったときだけ入る | 下の Zed、VS Code |
 | LazyVim とプラグイン | `lazyvim` | LazyVim と `lazy-lock.json` のプラグイン、Ubuntu では gcc・make・nodejs・npm・fd・fzf・python3-pynvim。`nvim` と**両方**通ったときだけ | 片方でも通らなければ Neovim はあきらめる → Zed（`zed`）か VS Code（`windows/vscode/keybindings.json` を足すと Ctrl+h/j/k/l・Alt+h/j/k/l・Alt+Shift+-/= が同じ）。Vim の操作がよければ拡張機能 Vim。Ubuntu の中は標準の `vim` |
 | WezTerm | `wezterm` | WezTerm（GitHub の公式リリース） | Windows Terminal（setup-work.ps1 が配色・フォント・キーをそろえる。[keybindings.md](keybindings.md)）。セッションの保存は Windows Terminal の「前のタブを戻す」（設定済み）。ワークスペースは無い |

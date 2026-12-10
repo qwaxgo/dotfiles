@@ -83,7 +83,11 @@ function Step-Winget {
 }
 
 function Step-Fonts {
-    if (-not (Test-Allowed 'font')) { return }
+    if (-not (Test-Allowed 'font')) {
+        # 代わりの CaskaydiaCove（許可 nerdfont）は winget のフォントの置き場。ほかのアプリと同じく 7 日待ってから
+        if (Test-Allowed 'nerdfont') { Update-WingetPackagesWithCooldown @($script:AltFontId) -DryRun:$DryRun -Source 'winget-font' }
+        return
+    }
     $pin = Get-ReleasePin 'hackgen'
     $have = Get-InstalledPin 'hackgen'
     if ($have -eq $pin.tag) { Write-Note "HackGen $have（そのまま）"; return }

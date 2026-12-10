@@ -65,6 +65,9 @@ function Test-Allowed([string]$Name) {
 # LazyVim の設定は置かない（置くと nvim を開いたときにプラグインを落とす）
 function Test-NvimAllowed { (Test-Allowed 'nvim') -and (Test-Allowed 'lazyvim') }
 
+# Nerd Font のどちらか（HackGen の font か、代わりの CaskaydiaCove の nerdfont）の許可がある（Linux の nerd_font_allowed と同じ）
+function Test-NerdFontAllowed { (Test-Allowed 'font') -or (Test-Allowed 'nerdfont') }
+
 # ---------------------------------------------------------------- リンク
 # ディレクトリはジャンクション（管理者も開発者モードも要らない）、ファイルはシンボリックリンク
 # （開発者モードが要る。無ければコピーして警告）。既にあるもの（リンク以外）は ~/.dotfiles-backup に移す
