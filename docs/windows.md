@@ -13,6 +13,8 @@ git clone https://github.com/qwaxgo/dotfiles.git $HOME\.dotfiles
 powershell -ExecutionPolicy Bypass -File $HOME\.dotfiles\windows\setup-home.ps1
 ```
 
+自宅のほかの PC（ノート PC など）は `windows/bootstrap-home.ps1` が Git・clone か pull・setup-home.ps1 をまとめてやる（手順書: [laptop.md](laptop.md)）。
+
 職場では別の入口 `setup-work.ps1` を使う（取り違えの事故を防ぐため、入口もアプリの一覧も別のファイル。
 開発に最低限要るものだけ入れ、ほかは許可が出るまで入れない。[work-fallbacks.md](work-fallbacks.md)）:
 

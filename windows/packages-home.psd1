@@ -36,6 +36,7 @@
             'sakura-editor.sakura'         # サクラエディタ。職場と同じ（許可 sakura）
             'DuckDB.cli'                   # DuckDB（CSV・Parquet を SQL で）。職場と同じ（許可 duckdb）
             'zarunbal.LogExpert'           # ログの閲覧（tail・絞り込み・色付け）。職場と同じ（許可 logexpert）
+            'CrystalDewWorld.CrystalDiskInfo.ShizukuEdition'   # ディスクの健康状態
         )
         # ファイル転送と SSH の鍵。WinSSH-Pageant は Windows の ssh-agent を Pageant として見せ、
         # WinSCP・PuTTY 系がその鍵を使えるようにする（lib/ssh.ps1 がサインイン時の起動を確かめる）
@@ -55,6 +56,7 @@
             'Anthropic.Claude'
             'OpenAI.ChatGPT'
             'ElementLabs.LMStudio'
+            'ElementLabs.Bionic'
             'Tailscale.Tailscale'
         )
         # ブラウザ・連絡・ユーティリティ・メディア（自宅）
@@ -63,6 +65,7 @@
             'Ablaze.Floorp'
             'Discord.Discord'
             'SlackTechnologies.Slack'
+            'Zoom.Zoom.EXE'
             'Google.JapaneseIME'
             'Mega.MEGASync'
             'Malwarebytes.Malwarebytes'
@@ -84,6 +87,7 @@
             'JannisX11.Blockbench'
             'OBSProject.OBSStudio'
             'HandBrake.HandBrake'
+            'Audacity.Audacity'
             'Gyan.FFmpeg'
             'yt-dlp.yt-dlp'
             'yt-dlp.FFmpeg'
