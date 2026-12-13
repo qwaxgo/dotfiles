@@ -109,11 +109,26 @@ fetch_hackgen() {
   compgen -G "$out/HackGenConsoleNF-*.ttf" >/dev/null || die "zip に HackGenConsoleNF-*.ttf が無い"
 }
 
-step_fonts() {
+# HackGen の代わり（許可 nerdfont）のファミリー: Fedora・Ubuntu は Microsoft の Cascadia Mono NF、Arch は Nerd Fonts の
+# CaskaydiaMono、Windows は Nerd Fonts の CaskaydiaCove（winget-font）
+ALT_FONT_RE='Cascadia Mono NF|CaskaydiaMono Nerd Font|CaskaydiaCove Nerd Font'
+NO_NERD_FONT_MARKER=$HOME/.config/dotfiles/no-nerd-font
+
+# 端末のフォントに Nerd Font（HackGen か代わり）があるか。WSL は端末が Windows 側なので、Windows のフォントのフォルダを見る
+have_nerd_font() {
   if is_wsl; then
-    note "fonts: WSL では飛ばす（端末は Windows 側なので、フォントも Windows 側: windows/setup-*.ps1）"
-    return
+    local wh d
+    wh=$(win_home) || return 1
+    for d in "$wh/AppData/Local/Microsoft/Windows/Fonts" /mnt/c/Windows/Fonts; do
+      compgen -G "$d/HackGenConsoleNF-*.ttf" >/dev/null && return 0
+      compgen -G "$d/CaskaydiaCoveNerdFontMono-*.ttf" >/dev/null && return 0
+    done
+    return 1
   fi
+  have fc-list && fc-list : family | grep -qE "$FONT_NAME|$ALT_FONT_RE"
+}
+
+install_hackgen() {
   log "fonts: $FONT_NAME（端末・LazyVim。eza・starship のアイコン入り）"
   if fc-list | grep -q "$FONT_NAME" && [[ -z ${FORCE:-} ]]; then
     note "入っている"
@@ -130,6 +145,32 @@ step_fonts() {
   set_installed_pin hackgen "$(pin hackgen tag)"
 }
 
+# 端末のフォントは 3 段（windows/lib/setup-core.ps1 の Step-Fonts と同じ）: HackGen（許可 font）→
+# Cascadia Mono の Nerd Font 版 + Noto Sans Mono CJK（許可 nerdfont。ディストロのパッケージ）→ 無し（アイコンなし）。
+# 最後に、Nerd Font が実際にあるかで目印を置く・消す（.zshrc・windows/profile.ps1・LazyVim は目印があるとアイコンを使わない）
+step_fonts() {
+  if is_wsl; then
+    note "fonts: WSL では入れない（端末は Windows 側なので、フォントも Windows 側: windows/setup-*.ps1）。Windows のフォントを見て目印を決める"
+  elif allowed font; then
+    install_hackgen
+  elif allowed nerdfont; then
+    log "fonts: Cascadia Mono の Nerd Font 版（font の許可が無いので代わり。日本語は Noto Sans Mono CJK）"
+    pkg_from NERDFONT
+    have fc-list && fc-list : family | grep -qE "$ALT_FONT_RE" ||
+      warn "Cascadia Mono の Nerd Font 版が無い（このディストロの版には入っていない）: アイコンなしにする"
+  else
+    note "fonts: 飛ばす（職場で font も nerdfont も許可が無い。eza は入れず、シェルと LazyVim はアイコンなし）"
+  fi
+  if have_nerd_font; then
+    rm -f "$NO_NERD_FONT_MARKER"
+  else
+    mkdir -p "${NO_NERD_FONT_MARKER%/*}"
+    [[ -e $NO_NERD_FONT_MARKER ]] || echo "Nerd Font が無い（linux/core/install.sh の step_fonts）" > "$NO_NERD_FONT_MARKER"
+    note "Nerd Font が無いので、シェルと LazyVim はアイコンなし（目印 $NO_NERD_FONT_MARKER）"
+    is_wsl && note "Windows 側でフォントを入れたら、もう一度: install-*.sh fonts"
+  fi
+}
+
 # ---------------------------------------------------------------------------
 step_zsh() {
   log "zsh: antidote・starship・ログインシェル"
@@ -137,17 +178,13 @@ step_zsh() {
   install_antidote
   # starship: ディストロのパッケージは無いか古いので、ピンのリリース（~/.local/bin）
   install_starship
-  # Nerd Font が無い PC（職場で font も nerdfont も許可が無く、Windows の端末が Cascadia Mono）: eza は入れず、目印を置く
-  # （.zshrc・windows/profile.ps1・LazyVim は目印があるとアイコンを使わない）
-  local marker=$HOME/.config/dotfiles/no-nerd-font
+  # eza はアイコンが Nerd Font 前提なので、職場では font か nerdfont の許可があるときだけ（Windows の一覧の 'font|nerdfont' と同じ）。
+  # アイコンを出すかは step_fonts の目印で決まる
   if nerd_font_allowed; then
-    rm -f "$marker"
     have eza || pkg eza
     have eza || warn "eza が入らなかった: ls は素の ls のまま（.zshrc は eza が無ければ alias しない）"
   else
-    mkdir -p "${marker%/*}"
-    [[ -e $marker ]] || echo "font も nerdfont も許可が無い（linux/core/install.sh の step_zsh）" > "$marker"
-    note "eza: 飛ばす（職場で font も nerdfont も許可が無い。ls は素の ls、starship・LazyVim はアイコンなし）"
+    note "eza: 飛ばす（職場で font も nerdfont も許可が無い。ls は素の ls）"
   fi
   local zsh_path
   zsh_path=$(command -v zsh)

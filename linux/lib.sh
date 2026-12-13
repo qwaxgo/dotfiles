@@ -64,19 +64,28 @@ pkg() {
 # （windows/setup-*.ps1 が書く %USERPROFILE%\.config\dotfiles\profile.json）を読む。
 # 許可の答えはこの PC の中だけ（リポジトリには入れない）。
 # jq が入る前（step_base の初め）にも読めるよう、grep で読む（ConvertTo-Json の複数行の JSON も）
+# WSL: Windows のユーザーのフォルダ（/mnt/c/Users/...）。読めなければ何も出さない
+_WIN_HOME=
+win_home() {
+  if [[ -z $_WIN_HOME ]]; then
+    _WIN_HOME=none
+    if is_wsl && have cmd.exe && have wslpath; then
+      local up
+      up=$(cd /mnt/c 2>/dev/null && cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')
+      [[ -n $up && $up != *%* ]] && _WIN_HOME=$(wslpath "$up")
+    fi
+  fi
+  [[ $_WIN_HOME != none ]] && echo "$_WIN_HOME"
+}
 _PROFILE_FILE=
 profile_file() {
   if [[ -z $_PROFILE_FILE ]]; then
     _PROFILE_FILE=none
+    local wh
     if [[ -r $PROFILE_JSON ]]; then
       _PROFILE_FILE=$PROFILE_JSON
-    elif is_wsl && have cmd.exe && have wslpath; then
-      local up f
-      up=$(cd /mnt/c 2>/dev/null && cmd.exe /c 'echo %USERPROFILE%' 2>/dev/null | tr -d '\r')
-      if [[ -n $up && $up != *%* ]]; then
-        f="$(wslpath "$up")/.config/dotfiles/profile.json"
-        [[ -r $f ]] && _PROFILE_FILE=$f
-      fi
+    elif wh=$(win_home) && [[ -r $wh/.config/dotfiles/profile.json ]]; then
+      _PROFILE_FILE=$wh/.config/dotfiles/profile.json
     fi
   fi
   [[ $_PROFILE_FILE != none ]] && echo "$_PROFILE_FILE"

@@ -132,7 +132,7 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 |---|---|:-:|:-:|
 | `base` | 更新と共通パッケージ | ○ | ○ |
 | `locale` | 日本語化（ロケール・Noto CJK・langpacks-ja）。ホームのフォルダ名は英語のまま | ○ | ○ |
-| `fonts` | HackGen Console NF | | ○ |
+| `fonts` | HackGen Console NF。職場で `font` が無ければ `nerdfont` の許可で Cascadia Mono の Nerd Font 版と Noto Sans Mono CJK（ディストロのパッケージ）。WSL は Windows 側のフォントを見るだけ。Nerd Font が無ければ目印 `~/.config/dotfiles/no-nerd-font`（アイコンなし） | ○（目印だけ） | ○ |
 | `zsh` | antidote・starship・zoxide・eza、ログインシェルを zsh に | ○ | ○ |
 | `link` | dotfiles を `~` にリンク | ○ | ○ |
 | `lazyvim` | Neovim（Ubuntu はピンのリリース）・LazyVim・lazygit（ピンのリリース）、プラグインを `lazy-lock.json` の版で | ○ | ○ |

@@ -16,6 +16,11 @@ PKG_LOCALE_fedora=(langpacks-ja glibc-langpack-ja man-pages-ja
   google-noto-sans-cjk-fonts google-noto-serif-cjk-fonts google-noto-sans-mono-cjk-vf-fonts)
 PKG_LOCALE_ubuntu=(language-pack-ja fonts-noto-cjk manpages-ja)
 
+# HackGen（許可 font）が通らなかったときの代わり（許可 nerdfont）: ディストロの Cascadia Mono の Nerd Font 版と、
+# 日本語を補う Noto Sans Mono CJK（ネイティブだけ。WSL の端末は Windows 側: windows/setup-*.ps1）
+PKG_NERDFONT_fedora=(cascadia-mono-nf-fonts google-noto-sans-mono-cjk-vf-fonts)
+PKG_NERDFONT_arch=(ttf-cascadia-mono-nerd noto-fonts-cjk)
+PKG_NERDFONT_ubuntu=(fonts-cascadia-code fonts-noto-cjk)
 PKG_ZSH=(zsh zoxide eza jq)
 
 PKG_LAZYVIM_fedora=(neovim git gcc make unzip curl ripgrep fd-find fzf tree-sitter-cli nodejs npm python3-neovim wl-clipboard)
