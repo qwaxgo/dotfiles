@@ -2,8 +2,20 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-13
+
+- ノート PC（自宅のほかの Windows）をデスクトップと同じにする `windows/bootstrap-home.ps1` と手順書 `docs/laptop.md` を足した:
+  Git を入れて `~\.dotfiles` を clone（あれば pull。未コミットの変更があれば止まる）し、`setup-home.ps1 -With creative` を実行する。
+  手順書には、Tailscale とリモート デスクトップでデスクトップを遠隔操作する手順も書いた
+- デスクトップにあって一覧に無かった winget のアプリを `packages-home.psd1` に足した: CrystalDiskInfo（Shizuku Edition）・
+  Bionic（LM Studio の Element Labs）・Zoom・Audacity（creative）
+
 ## 2026-12-10
 
+- Linux のフォントも Windows と同じ 3 段にした（`step_fonts`）: `font` で HackGen、無ければ `nerdfont` でディストロの
+  Cascadia Mono の Nerd Font 版と Noto Sans Mono CJK、どちらも無ければアイコンなし。目印は許可でなく、Nerd Font が実際に
+  あるかで置く（WSL は Windows のフォントのフォルダを見る）。目印は `step_zsh` から `step_fonts` に移し、Windows の
+  ユーザーのフォルダを読む `win_home` を `linux/lib.sh` に足した（profile.json の読み込みも使う）
 - HackGen（許可 `font`）が通らなかった職場の代わりを足した: 新しい許可 `nerdfont` で CaskaydiaCove Nerd Font Mono（winget の
   フォントの置き場 `winget-font`。Nerd Fonts の作者のもの）を入れ、Windows Terminal は `CaskaydiaCove Nerd Font Mono, BIZ UDGothic`
   （日本語は Windows 標準の BIZ UDゴシック）。どちらも無ければ `Cascadia Mono, BIZ UDGothic` とアイコンなし（目印）。
