@@ -61,9 +61,23 @@ function Test-Allowed([string]$Name) {
     return @($p.allow) -contains $Name
 }
 
-# Neovim と LazyVim は両方の許可が要る（Linux の nvim_allowed と同じ）。片方でも無ければ、Neovim が入っていても
-# LazyVim の設定は置かない（置くと nvim を開いたときにプラグインを落とす）
-function Test-NvimAllowed { (Test-Allowed 'nvim') -and (Test-Allowed 'lazyvim') }
+# Neovim は本体（nvim）の許可で入れ、LazyVim（lazyvim）の許可が無ければプラグインなしの設定になる
+# （.config/nvim/init.lua が lua/vanilla を読む）。Linux の nvim_allowed / lazyvim_allowed と同じ
+function Test-NvimAllowed { Test-Allowed 'nvim' }
+function Test-LazyVimAllowed { (Test-Allowed 'nvim') -and (Test-Allowed 'lazyvim') }
+# Zed: 自宅は入れる。職場は zed の許可があって、Neovim が使えないときだけ
+function Test-ZedWanted {
+    if ((Get-DotfilesProfile).profile -ne 'work') { return $true }
+    (Test-Allowed 'zed') -and -not (Test-NvimAllowed)
+}
+
+# 目印のファイル（~/.config/dotfiles/<名前>）を置く・消す。Neovim の設定はこれを読む
+function Set-Marker([string]$Name, [bool]$Present, [string]$Why) {
+    $path = Join-Path $HOME ".config\dotfiles\$Name"
+    if (-not $Present) { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue; return }
+    New-Item -ItemType Directory -Force -Path (Split-Path $path) | Out-Null
+    Set-Content -LiteralPath $path -Value $Why -Encoding utf8
+}
 
 # Nerd Font のどちらか（HackGen の font か、代わりの CaskaydiaCove の nerdfont）の許可がある（Linux の nerd_font_allowed と同じ）
 function Test-NerdFontAllowed { (Test-Allowed 'font') -or (Test-Allowed 'nerdfont') }

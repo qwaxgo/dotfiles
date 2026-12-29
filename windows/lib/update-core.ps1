@@ -5,7 +5,7 @@
 .DESCRIPTION
   サプライチェーン対策で、公開から 7 日経ったものだけ。入口が渡す -ProfileName と profile.json が食い違ったら止まる。
 
-  ステップ（この順）: pull bump winget fonts kanata wezterm nvim
+  ステップ（この順）: pull bump winget fonts kanata wezterm nvim vscode
     pull    dotfiles を git pull（--ff-only。手元に変更があれば飛ばす）
     bump    -Bump のときだけ（自宅だけ）: scripts/cooldown.lua bump all（ロックとピンを 7 日前の版に。GitHub API）
     winget  windows/packages-<home|work>.psd1 のアプリを、新しい版を見てから 7 日経ったら更新（lib/winget.ps1。
@@ -30,7 +30,7 @@ $ErrorActionPreference = 'Stop'
 if ($PSVersionTable.PSVersion.Major -lt 7) { throw 'PowerShell 7（pwsh）で実行する' }
 if (-not $ProfileName) { throw '直接は実行しない: windows\update-home.ps1（自宅）か windows\update-work.ps1（職場）から' }
 if ($ProfileName -eq 'Work' -and $Bump) { throw '職場では -Bump は使えない（ロックは自宅で新しくして push する）' }
-foreach ($lib in 'common', 'winget', 'wezterm', 'fonts', 'keyboard') {
+foreach ($lib in 'common', 'winget', 'wezterm', 'fonts', 'keyboard', 'zed', 'vscode') {
     . (Join-Path $PSScriptRoot "$lib.ps1")
 }
 if (-not (Test-Path -LiteralPath $script:ProfileJson)) {
@@ -43,7 +43,7 @@ if ($saved -ne $ProfileName.ToLowerInvariant()) {
 Update-ProcessPath
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Skip = @($Skip | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
-$AllSteps = 'pull', 'bump', 'winget', 'fonts', 'kanata', 'wezterm', 'nvim'
+$AllSteps = 'pull', 'bump', 'winget', 'fonts', 'kanata', 'wezterm', 'nvim', 'vscode'
 
 function Step-Pull {
     Write-Step 'pull: dotfiles'
@@ -73,7 +73,8 @@ function Step-Winget {
     $data = Get-PackageData $ProfileName
     # 任意のグループも、入っているものは更新する（入っていないものは何もしない）
     $optional = if ($data.ContainsKey('Optional')) { $data.Optional } else { @() }
-    $ids = @(Get-PackageList $ProfileName $optional)
+    # -Installed: 要らなくなったもの（Unless）も、入っていれば更新は続ける
+    $ids = @(Get-PackageList $ProfileName $optional -Installed)
     Update-WingetPackagesWithCooldown $ids -DryRun:$DryRun
     # starship の custom.winget（プロンプトの 📦）: 待っている更新の数
     $seen = Read-JsonFile $script:WingetSeen
@@ -118,11 +119,18 @@ function Step-WezTerm {
 }
 
 function Step-Nvim {
-    if (-not (Test-NvimAllowed) -or -not (Test-Command nvim)) { return }
+    if (-not (Test-LazyVimAllowed) -or -not (Test-Command nvim)) { return }
     Write-Step 'nvim: プラグインを lazy-lock.json の版に'
     if ($DryRun) { return }
     nvim --headless '+Lazy! restore' +qa
     if ($LASTEXITCODE -ne 0) { Write-Warn 'Lazy restore が失敗した: nvim を開いて :Lazy で確かめる' }
+}
+
+function Step-Vscode {
+    if (-not (Test-Allowed 'vscode') -or -not (Get-CodeCli)) { return }
+    Write-Step 'vscode: 拡張をピンの版に（pins/vscode-extensions.json）'
+    if ($DryRun) { return }
+    Install-VsCodeExtensions
 }
 
 $steps = if ($Only.Count) { $Only } else { $AllSteps | Where-Object { $Skip -notcontains $_ } }

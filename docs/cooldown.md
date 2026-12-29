@@ -9,6 +9,7 @@
 |---|---|---|
 | WezTerm のプラグイン（sravioli の harbor など） | push から 7 日経った commit | `.config/wezterm/plugins-lock.json` |
 | Neovim のプラグイン（LazyVim） | push から 7 日経った commit（smart-splits は v2 の最終版に固定） | `.config/nvim/lazy-lock.json` |
+| VS Code の拡張 | マーケットプレイスで公開から 7 日経った正式版。自動更新は切る | `pins/vscode-extensions.json` |
 | Mason（LSP など） | 7 日経ったレジストリのリリース | `pins/releases.json` の `mason-registry` |
 | zsh のプラグイン（antidote） | push から 7 日経った commit | `.zsh_plugins.txt` の `preset:… pin:…` |
 | GitHub のリリース（Neovim・starship・lazygit・kanata・HackGen・wsl2-ssh-agent・antidote） | 公開から 7 日経った正式リリース。sha256 も | `pins/releases.json` |
@@ -32,10 +33,13 @@
 `scripts/cooldown.lua` の使い方:
 
 ```sh
-nvim -l scripts/cooldown.lua bump [wezterm|lazy|zsh|releases|all]   # ロックを新しくする（GitHub API）
+nvim -l scripts/cooldown.lua bump [wezterm|lazy|zsh|releases|vscode|all]   # ロックを新しくする（GitHub API）
 nvim -l scripts/cooldown.lua apply-wezterm                           # WezTerm のプラグインをロックの版に
 nvim -l scripts/cooldown.lua status                                  # 今のロックの様子
 ```
+
+`lazy-lock.json` を新しくしたら、素の Neovim・VS Code 用のキーも作り直す（`scripts/genkeys.sh`。`update-home.sh --bump` は自動。
+Windows で `-Bump` したときは、Linux で実行する）。
 
 GitHub API は `gh auth token` か環境変数 `GITHUB_TOKEN` を使う（無いと 1 時間 60 回までで、lazy の bump は足りない）。
 

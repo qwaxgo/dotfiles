@@ -1,4 +1,4 @@
-﻿# Zed（職場で Neovim が通らなかったときの次の候補。許可 zed）の設定
+﻿# Zed（自宅は第三の予備。職場は Neovim が使えないときだけ。許可 zed）の設定
 #
 # .config/zed/settings.json の値を、Zed の設定（%APPDATA%\Zed\settings.json）に上書きで混ぜる（ほかの設定は残す）。
 # シャドー AI・BYOAI にしないため AI の機能を全部切る（disable_ai・agent・編集の予測）。7 日待ちのため自動更新を切る

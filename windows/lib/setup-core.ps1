@@ -10,7 +10,7 @@
   まっさらな Windows でも動くように、Windows PowerShell 5.1 で始めて、PowerShell 7 を入れてから続きを 7 で実行する。
   何度実行してもよい（済んでいるものは飛ばす）。管理者は要らない（-Only capslock-admin だけ管理者）。
 
-  ステップ（この順）: profile packages fonts links pwsh terminal shortcuts ssh powertoys capslock wezterm nvim zed wsl
+  ステップ（この順）: profile packages fonts links pwsh terminal shortcuts ssh powertoys capslock wezterm nvim vscode zed wsl
 #>
 [CmdletBinding()]
 param(
@@ -72,7 +72,7 @@ if ($PSVersionTable.PSVersion.Major -lt 7) {
 # ---------------------------------------------------------------- ここから PowerShell 7
 # DOTFILES_LOG があれば出力をそこにも書く（windows/sandbox/bootstrap.ps1 が使う。パイプすると winget が落ちることがあるため）
 if ($env:DOTFILES_LOG) { Start-Transcript -LiteralPath $env:DOTFILES_LOG -Append | Out-Null }
-foreach ($lib in 'common', 'winget', 'wezterm', 'fonts', 'terminal', 'keyboard', 'ssh', 'zed') {
+foreach ($lib in 'common', 'winget', 'wezterm', 'fonts', 'terminal', 'keyboard', 'ssh', 'zed', 'vscode') {
     . (Join-Path $PSScriptRoot "$lib.ps1")
 }
 # 前のステップや winget で入れたアプリ（Neovim など）を、このプロセスからも見えるように
@@ -83,7 +83,7 @@ $With = @($With | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Skip = @($Skip | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 
-$AllSteps = 'profile', 'packages', 'fonts', 'links', 'pwsh', 'terminal', 'shortcuts', 'ssh', 'powertoys', 'capslock', 'wezterm', 'nvim', 'zed', 'wsl'
+$AllSteps = 'profile', 'packages', 'fonts', 'links', 'pwsh', 'terminal', 'shortcuts', 'ssh', 'powertoys', 'capslock', 'wezterm', 'nvim', 'vscode', 'zed', 'wsl'
 
 # 職場: 許可（allow）の表を 1 つずつ聞く（allow.json の順）。Enter は今のまま
 function Read-AllowSheet([string[]]$Current) {
@@ -157,7 +157,7 @@ function Step-Links {
     if (Test-NvimAllowed) {
         Set-Link (Join-Path $env:LOCALAPPDATA 'nvim') (Join-Path $script:Dotfiles '.config\nvim')
     } else {
-        Write-Note 'nvim の設定: 飛ばす（職場で nvim と lazyvim の両方の許可が要る）'
+        Write-Note 'nvim の設定: 飛ばす（職場で nvim の許可が無い）'
     }
 }
 
@@ -235,15 +235,49 @@ function Step-WezTerm {
 }
 
 function Step-Nvim {
-    if (-not (Test-NvimAllowed)) { Write-Note 'nvim: 飛ばす（職場で nvim と lazyvim の両方の許可が要る）'; return }
+    Set-Marker 'vanilla-nvim' (-not (Test-Allowed 'lazyvim')) 'LazyVim を使わない（windows/lib/setup-core.ps1 の Step-Nvim）'
+    Set-Marker 'no-smart-splits' (-not (Test-Allowed 'smart-splits')) 'smart-splits.nvim の許可が無い'
+    if (-not (Test-NvimAllowed)) {
+        if (Test-Command nvim) { Write-Warn 'Neovim が入っているが、職場で nvim の許可が無い（消さないので、申請するか手で外す）' }
+        return
+    }
     if (-not (Test-Command nvim)) { Write-Note 'nvim: 飛ばす（Neovim が無い）'; return }
+    if (-not (Test-LazyVimAllowed)) {
+        Write-Step 'nvim: プラグインなしの設定（LazyVim に近いキー）'
+        if (Test-Allowed 'smart-splits') { Install-SmartSplitsPack }
+        return
+    }
     Write-Step 'nvim: LazyVim のプラグインを lazy-lock.json の版で入れる'
     nvim --headless '+Lazy! restore' +qa
     if ($LASTEXITCODE -ne 0) { Write-Warn 'プラグインの導入が終わらなかった: nvim を一度開けば続きが入る' }
 }
 
+# LazyVim を使わないときの smart-splits: Neovim の標準のパッケージの場所に、決めた commit を置く
+function Install-SmartSplitsPack {
+    $commit = 'ac11b8ed1efe7cca7bb3eae9c588163c926c6894'   # .config/nvim/lua/plugins/smart-splits.lua と同じ
+    $dir = Join-Path $env:LOCALAPPDATA 'nvim-data\site\pack\dotfiles\start\smart-splits.nvim'
+    if (-not (Test-Path -LiteralPath $dir)) {
+        git clone --quiet --no-checkout https://github.com/mrjones2014/smart-splits.nvim.git $dir
+        if ($LASTEXITCODE -ne 0) { Write-Warn 'smart-splits.nvim を取れなかった'; return }
+    }
+    git -C $dir -c advice.detachedHead=false checkout --quiet $commit
+    if ($LASTEXITCODE -ne 0) { Write-Warn "smart-splits.nvim を $commit にできなかった" } else { Write-Note 'smart-splits.nvim（固定の版）' }
+}
+
+function Step-Vscode {
+    if (-not (Test-Allowed 'vscode')) { Write-Note 'vscode: 飛ばす（許可が無い）'; return }
+    if (-not (Get-CodeCli)) { Write-Note 'vscode: 飛ばす（VS Code が入っていない）'; return }
+    Write-Step 'vscode: 設定と拡張（版は pins/vscode-extensions.json）'
+    Set-VsCodeSettings
+    Set-VsCodeKeybindings
+    Install-VsCodeExtensions
+}
+
 function Step-Zed {
-    if (-not (Test-Allowed 'zed')) { return }
+    if (-not (Test-ZedWanted)) {
+        if ((Get-ZedExe) -and (Test-NvimAllowed)) { Write-Warn 'Zed が入っているが、Neovim が使えるので要らない（消さないので、要らなければ手で外す）' }
+        return
+    }
     Write-Step 'zed: AI・自動更新・送信を切る（.config/zed/settings.json）'
     Set-ZedSettings
 }

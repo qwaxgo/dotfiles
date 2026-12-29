@@ -1,7 +1,7 @@
 -- scripts/cooldown.lua — プラグインやツールを「GitHub に push されてから N 日（既定 7 日）経った版」に固定する。
 -- Windows でも Linux でも同じものを Neovim で動かす（Lua・JSON・プロセス起動を Neovim が持っているため）:
 --
---   nvim -l scripts/cooldown.lua bump [wezterm|lazy|zsh|releases|all]   ロックを新しくする（GitHub API）
+--   nvim -l scripts/cooldown.lua bump [wezterm|lazy|zsh|releases|vscode|all]   ロックを新しくする（GitHub API）
 --   nvim -l scripts/cooldown.lua apply-wezterm                          WezTerm のプラグインをロックどおりに置く
 --   nvim -l scripts/cooldown.lua status                                 固定している版と経過日数
 --   オプション: --days N（既定 7。環境変数 DOTFILES_COOLDOWN_DAYS）、--dry-run
@@ -568,6 +568,77 @@ local function bump_releases()
 end
 
 -- ---------------------------------------------------------------------------
+-- VS Code の拡張: マーケットプレイスの版のうち、公開（lastUpdated。サーバーの記録）から N 日経った正式版で
+-- いちばん新しいもの。Windows（win32-x64）向けか、どの OS でも使える版
+local VSCODE_PINS = ROOT .. "/pins/vscode-extensions.json"
+
+local function marketplace(id)
+  local body = vim.json.encode({ filters = { { criteria = { { filterType = 7, value = id } } } }, flags = 0x1 + 0x10 })
+  local out, err = run({ curl, "-fsSL", "--retry", "2", "-X", "POST", "-H", "Content-Type: application/json",
+    "-H", "Accept: application/json;api-version=3.0-preview.1", "-H", "User-Agent: dotfiles-cooldown",
+    "--data", body, "https://marketplace.visualstudio.com/_apis/public/gallery/extensionquery" })
+  if not out then
+    return nil, err
+  end
+  local ok, data = pcall(vim.json.decode, out, { luanil = { object = true, array = true } })
+  local ext = ok and vim.tbl_get(data, "results", 1, "extensions", 1)
+  if not ext then
+    return nil, "マーケットプレイスに無い"
+  end
+  return ext
+end
+
+local function bump_vscode()
+  local lock = assert(load_json(VSCODE_PINS), "読めない: " .. VSCODE_PINS)
+  local changed = 0
+  local ids = vim.tbl_keys(lock.extensions)
+  table.sort(ids)
+  for _, id in ipairs(ids) do
+    local e = lock.extensions[id]
+    local ext, err = marketplace(id)
+    local pick, pack = nil, {}
+    for _, v in ipairs(ext and ext.versions or {}) do
+      local props = {}
+      for _, p in ipairs(v.properties or {}) do
+        props[p.key] = p.value
+      end
+      local t = parse_time(v.lastUpdated)
+      if props["Microsoft.VisualStudio.Code.PreRelease"] ~= "true" and (not v.targetPlatform or v.targetPlatform == "win32-x64")
+        and t and t <= CUTOFF then
+        pick = v
+        for _, key in ipairs({ "Microsoft.VisualStudio.Code.ExtensionDependencies", "Microsoft.VisualStudio.Code.ExtensionPack" }) do
+          for dep in (props[key] or ""):gmatch("[^,]+") do
+            pack[#pack + 1] = dep:lower()
+          end
+        end
+        break
+      end
+    end
+    if not pick then
+      warn("vscode %s: 据え置き（%s）", id, err or (opts.days .. " 日以上前の正式版が無い"))
+    else
+      -- 一緒に入る拡張は、許可と版を固定するまで親を入れない（windows/lib/vscode.ps1）
+      table.sort(pack)
+      for _, dep in ipairs(pack) do
+        if not lock.extensions[dep] then
+          warn("vscode %s: 一緒に入る %s が pins/vscode-extensions.json に無い（許可を決めて足す）", id, dep)
+        end
+      end
+      if pick.version ~= e.version or not vim.deep_equal(e.pack or {}, pack) then
+        say("vscode %s: %s -> %s (%s)", id, e.version or "-", pick.version, pick.lastUpdated)
+        e.version, e.published_at = pick.version, pick.lastUpdated
+        e.pack = #pack > 0 and pack or nil
+        changed = changed + 1
+      end
+    end
+  end
+  if changed > 0 then
+    write_file(VSCODE_PINS, to_json(lock) .. "\n")
+  end
+  say("vscode: %d 件更新", changed)
+end
+
+-- ---------------------------------------------------------------------------
 local function status()
   local function line(kind, name, ref, at)
     say("%-9s %-48s %-24s %s", kind, name, ref or "", at and (age_days(at) .. " 日前") or "")
@@ -604,12 +675,15 @@ if cmd == "bump" then
   if what == "lazy" or what == "all" then
     bump_lazy()
   end
+  if what == "vscode" or what == "all" then
+    bump_vscode()
+  end
   say("GitHub API: %d 回", api_calls)
 elseif cmd == "apply-wezterm" then
   apply_wezterm()
 elseif cmd == "status" then
   status()
 else
-  warn("使い方: nvim -l scripts/cooldown.lua bump [wezterm|lazy|zsh|releases|all] | apply-wezterm | status")
+  warn("使い方: nvim -l scripts/cooldown.lua bump [wezterm|lazy|zsh|releases|vscode|all] | apply-wezterm | status")
   os.exit(2)
 end

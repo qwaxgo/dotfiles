@@ -2,6 +2,19 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-29
+
+- HTTPS を検査するソフト（Avast など）がある PC で VS Code の拡張が入らないのを直した（導入の間だけ Windows の証明書ストアも使う `--use-system-ca`。失敗の理由も出す）
+- vscode-neovim で分割・閉じる・タブなどのキーが効かないのを直した（VS Code のコマンドに割り当て）
+- VS Code を予備のエディタとして追加（許可 `vscode`。自動更新を切り、職場は送信と組み込みの AI も切る）。拡張は `pins/vscode-extensions.json` の版（公開から 7 日）で入れ、職場は 1 つずつ許可。`cooldown.lua bump vscode` を追加
+- LazyVim の全キーから、プラグインなしの Neovim・VS Code 用の設定を生成する仕組みを追加（`scripts/genkeys.sh`、代用表 `scripts/genkeys-map.lua`、対応表 `keys/coverage.md`）
+- 職場の段階分け: Neovim は `nvim` だけでも入る（`lazyvim` が無ければプラグインなし）。Zed は `nvim` が通らないときだけ。`smart-splits` は個別の許可。自宅は Zed も入れる
+- Windows のアプリを GPU・CPU に合わせて入れるようにした: `packages-home.psd1` の `Requires` に、要る機器を書く
+  （`windows/lib/winget.ps1` の `Get-HardwareTags`）。NVIDIA の GPU が無い PC では PhysX を飛ばす
+- NZXT CAM は NZXT の USB 機器がつながっている PC にだけ入れるようにした
+- まっさらな Linux に `~/.local/bin` が無いと starship（と lazygit・kanata）の導入で止まるのを直した（`linux/lib.sh`）
+- ノート PC のスタートメニューにあって一覧に無かった Ollama と ComfyUI（Comfy Desktop）を `packages-home.psd1` の `dev` に足した
+
 ## 2026-12-13
 
 - ノート PC（自宅のほかの Windows）をデスクトップと同じにする `windows/bootstrap-home.ps1` と手順書 `docs/laptop.md` を足した:

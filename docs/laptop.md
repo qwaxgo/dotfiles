@@ -4,6 +4,7 @@
 スクリプト 1 本（`windows/bootstrap-home.ps1`）で入れる。何もない Windows でも、前に setup した PC でも同じ手順。
 入らないもの: Steam のゲーム（winget に無い）、`games` と `hardware` のグループ（このデスクトップの機器・遊び用）、
 Microsoft 365 などの Microsoft のアプリ、ランタイム類（アプリが要るときに入る）。
+機器が要るアプリ（`packages-home.psd1` の `Requires`。NVIDIA の PhysX、NZXT CAM）は、その機器がある PC にだけ入る。
 
 ## 0. 出かける前（デスクトップで）
 

@@ -1,5 +1,5 @@
-// VS Code のキー（Neovim・WezTerm が使えない職場の代わり。docs/work-fallbacks.md）。
-// 自動では入れない: 使うときは VS Code の「キーボード ショートカットを開く (JSON)」にこの中身を足す。
+// VS Code のキー（予備のエディタ。docs/keybindings.md）。
+// windows/lib/vscode.ps1 が %APPDATA%\Code\User\keybindings.json に置く（前のものは ~/.dotfiles-backup へ）。
 // WezTerm / Neovim と同じ指の動き: Ctrl+h/j/k/l で移動、Alt+h/j/k/l で大きさ、Alt+Shift+-/= で分割
 [
   // エディタ・パネル・端末の間を移動（Neovim の <C-h/j/k/l>、WezTerm のペイン移動）

@@ -140,8 +140,22 @@ save_home_profile() {
   _PROFILE_FILE=$PROFILE_JSON
   note "自宅（$PROFILE_JSON）"
 }
-# Neovim は本体（nvim）と LazyVim（lazyvim）の両方の許可が要る。片方でも無ければ Neovim は入れない
-nvim_allowed() { allowed nvim && allowed lazyvim; }
+# Neovim は本体（nvim）の許可で入れ、LazyVim（lazyvim）の許可が無ければプラグインなしの設定
+nvim_allowed() { allowed nvim; }
+lazyvim_allowed() { allowed nvim && allowed lazyvim; }
+# 目印のファイル（~/.config/dotfiles/<名前>）。$2 が 1 なら置く、0 なら消す。Neovim の設定が読む
+set_marker() {
+  if [[ $2 == 1 ]]; then mkdir -p "$HOME/.config/dotfiles"; : > "$HOME/.config/dotfiles/$1"
+  else rm -f "$HOME/.config/dotfiles/$1"; fi
+}
+# LazyVim を使わないときの smart-splits（Neovim の標準のパッケージの場所に、決めた commit）
+install_smart_splits_pack() {
+  local commit=ac11b8ed1efe7cca7bb3eae9c588163c926c6894   # .config/nvim/lua/plugins/smart-splits.lua と同じ
+  local dir="${XDG_DATA_HOME:-$HOME/.local/share}/nvim/site/pack/dotfiles/start/smart-splits.nvim"
+  [[ -d $dir ]] || git clone --quiet --no-checkout https://github.com/mrjones2014/smart-splits.nvim.git "$dir" ||
+    { warn "smart-splits.nvim を取れなかった"; return 0; }
+  git -C "$dir" -c advice.detachedHead=false checkout --quiet "$commit" || warn "smart-splits.nvim を $commit にできなかった"
+}
 # Nerd Font のどちらか: HackGen（font）か、代わりの CaskaydiaCove（nerdfont。Windows の winget で入れ、端末は Windows 側）
 nerd_font_allowed() { allowed font || allowed nerdfont; }
 allowed() {
@@ -252,6 +266,7 @@ install_starship() {
   tmp=$(mktemp -d)
   f=$(pin_fetch starship linux-x64 "$tmp")
   tar -xzf "$f" -C "$tmp" starship
+  mkdir -p "$HOME/.local/bin"
   install -m 755 "$tmp/starship" "$HOME/.local/bin/starship"
   rm -rf "$tmp"
   set_installed_pin starship "$(pin starship tag)"
@@ -263,6 +278,7 @@ install_lazygit() {
   tmp=$(mktemp -d)
   f=$(pin_fetch lazygit linux-x64 "$tmp")
   tar -xzf "$f" -C "$tmp" lazygit
+  mkdir -p "$HOME/.local/bin"
   install -m 755 "$tmp/lazygit" "$HOME/.local/bin/lazygit"
   rm -rf "$tmp"
   set_installed_pin lazygit "$(pin lazygit tag)"
@@ -275,6 +291,7 @@ install_kanata() {
   f=$(pin_fetch kanata linux-x64 "$tmp")
   # cmd_allowed（設定からコマンドを実行できる版）は使わない
   unzip -q -o "$f" kanata_linux_x64 -d "$tmp"
+  mkdir -p "$HOME/.local/bin"
   install -m 755 "$tmp/kanata_linux_x64" "$HOME/.local/bin/kanata"
   rm -rf "$tmp"
   set_installed_pin kanata "$(pin kanata tag)"

@@ -1,0 +1,86 @@
+{
+  "_comment": "VS Code の拡張の版（公開から 7 日経ったもの）。version と published_at は scripts/cooldown.lua bump vscode が書く。allow は要る許可（全部）。when: nvim = Neovim が使えるとき / no-nvim = 職場で Neovim が使えないとき / pack = 親の拡張が一緒に入れるもの",
+  "extensions": {
+    "anthropic.claude-code": {
+      "allow": [
+        "vsc-claude",
+        "claude"
+      ],
+      "published_at": "2026-12-22T06:16:16.56Z",
+      "version": "2.1.355"
+    },
+    "asvetliakov.vscode-neovim": {
+      "allow": [
+        "vsc-neovim",
+        "nvim"
+      ],
+      "published_at": "2026-10-18T11:51:49.717Z",
+      "version": "1.20.1",
+      "when": "nvim"
+    },
+    "catppuccin.catppuccin-vsc": {
+      "allow": [
+        "vsc-catppuccin"
+      ],
+      "published_at": "2026-05-02T09:38:09.7Z",
+      "version": "3.19.0"
+    },
+    "gruntfuggly.todo-tree": {
+      "allow": [
+        "vsc-todo-tree"
+      ],
+      "published_at": "2023-04-12T18:43:52.93Z",
+      "version": "0.0.226"
+    },
+    "ms-vscode-remote.remote-containers": {
+      "allow": [
+        "vsc-containers",
+        "rancher"
+      ],
+      "published_at": "2026-12-15T15:16:35.9Z",
+      "version": "0.491.0"
+    },
+    "ms-vscode-remote.remote-wsl": {
+      "allow": [
+        "vsc-wsl"
+      ],
+      "published_at": "2026-10-28T22:23:09.93Z",
+      "version": "1.104.7"
+    },
+    "openai.chatgpt": {
+      "allow": [
+        "vsc-chatgpt",
+        "codex"
+      ],
+      "pack": [
+        "openai.codex-audio"
+      ],
+      "published_at": "2026-12-21T14:28:42.47Z",
+      "version": "26.1215.61830"
+    },
+    "openai.codex-audio": {
+      "allow": [
+        "vsc-chatgpt",
+        "codex"
+      ],
+      "published_at": "2026-12-21T13:42:42.203Z",
+      "version": "26.1215.61830",
+      "when": "pack"
+    },
+    "vscodevim.vim": {
+      "allow": [
+        "vsc-vim"
+      ],
+      "published_at": "2026-12-01T01:31:58.02Z",
+      "version": "1.33.1",
+      "when": "no-nvim"
+    },
+    "vspacecode.whichkey": {
+      "allow": [
+        "vsc-whichkey"
+      ],
+      "published_at": "2024-01-07T23:58:59.627Z",
+      "version": "0.11.4"
+    }
+  }
+}

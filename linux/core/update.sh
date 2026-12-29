@@ -140,9 +140,11 @@ step_wezterm() {
 
 
 step_nvim() {
-  nvim_allowed && have nvim || return 0
+  lazyvim_allowed && have nvim || return 0
   log "nvim: プラグインを lazy-lock.json の版に"
   run nvim --headless "+Lazy! restore" +qa || warn "Lazy restore が失敗した: nvim を開いて :Lazy で確かめる"
+  # ロックを新しくしたら、素の Neovim・VS Code 用のキーも作り直す（分類していないキーがあると失敗して知らせる）
+  if [[ -n $BUMP ]]; then run bash "$DOTFILES_DIR/scripts/genkeys.sh" || warn "キーの作り直しに失敗した: scripts/genkeys.sh"; fi
 }
 
 for s in "${steps[@]}"; do

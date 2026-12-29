@@ -16,7 +16,21 @@ function Get-PackageData([ValidateSet('Home', 'Work')][string]$ProfileName) {
     Import-PowerShellDataFile (Join-Path $script:Dotfiles ("windows\packages-{0}.psd1" -f $ProfileName.ToLowerInvariant()))
 }
 
-function Get-PackageList([ValidateSet('Home', 'Work')][string]$ProfileName, [string[]]$With) {
+# この PC の機器を 'gpu:nvidia' 'cpu:amd' 'usb:nzxt' の形で返す（PCI・USB のベンダー ID と CPU のメーカー名で見る）
+function Get-HardwareTags {
+    $vendors = @{ '10DE' = 'nvidia'; '1002' = 'amd'; '8086' = 'intel' }
+    foreach ($gpu in @(Get-CimInstance Win32_VideoController)) {
+        if ($gpu.PNPDeviceID -match '^PCI\\VEN_([0-9A-F]{4})' -and $vendors[$Matches[1]]) { "gpu:$($vendors[$Matches[1]])" }
+    }
+    foreach ($cpu in @(Get-CimInstance Win32_Processor)) {
+        if ($cpu.Manufacturer -eq 'AuthenticAMD') { 'cpu:amd' }
+        if ($cpu.Manufacturer -eq 'GenuineIntel') { 'cpu:intel' }
+    }
+    # つないでいる USB 機器（NZXT のベンダー ID は 1E71）
+    if (Get-CimInstance Win32_PnPEntity | Where-Object { $_.PNPDeviceID -match '^(USB|HID)\\VID_1E71' }) { 'usb:nzxt' }
+}
+
+function Get-PackageList([ValidateSet('Home', 'Work')][string]$ProfileName, [string[]]$With, [switch]$Installed) {
     $data = Get-PackageData $ProfileName
     $groups = @($data.Default) + @($With | Where-Object { $_ })
     $ids = foreach ($g in $groups) {
@@ -24,11 +38,23 @@ function Get-PackageList([ValidateSet('Home', 'Work')][string]$ProfileName, [str
         $data.Groups[$g]
     }
     $allow = if ($data.ContainsKey('Allow')) { $data.Allow } else { @{} }
+    $requires = if ($data.ContainsKey('Requires')) { $data.Requires } else { @{} }
+    $unless = if ($data.ContainsKey('Unless')) { $data.Unless } else { @{} }
+    $hardware = if ($requires.Count) { @(Get-HardwareTags | Select-Object -Unique) } else { @() }
     # 許可は 1 つか、全部が要る配列（Neovim は本体 nvim と LazyVim の lazyvim の両方）。'a|b' はどれか 1 つ（eza は font か nerdfont）
     $ids | Select-Object -Unique | Where-Object {
         $missing = @($allow[$_] | Where-Object { $_ -and -not (@($_ -split '\|') | Where-Object { Test-Allowed $_ }) })
         if ($missing.Count) {
             Write-Note "$_ は飛ばす（職場で $(($missing -replace '\|', ' か ') -join '・') の許可が無い）"
+            return $false
+        }
+        if (-not $Installed -and $unless[$_] -and (Get-DotfilesProfile).profile -eq 'work' -and (Test-Allowed $unless[$_])) {
+            Write-Note "$_ は飛ばす（$($unless[$_]) の許可があるので要らない）"
+            return $false
+        }
+        $lacking = @($requires[$_] | Where-Object { $_ -and -not (@($_ -split '\|') | Where-Object { $hardware -contains $_ }) })
+        if ($lacking.Count) {
+            Write-Note "$_ は飛ばす（この PC に $(($lacking -replace '\|', ' か ') -join '・') が無い）"
             return $false
         }
         $true

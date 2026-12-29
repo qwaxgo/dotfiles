@@ -78,7 +78,7 @@ Ubuntu の fd・bat は名前が違うので `~/.local/bin` に `fd`・`bat` を
 出たら WezTerm の WSL ドメイン）。更新は `~/.dotfiles/linux/update-work.sh`。
 
 許可（allow）は、Windows 側の `setup-work.ps1` が書いた `profile.json` を読む。職場では最低限のもの（`linux/packages-work.sh`。
-自宅の一覧は読まない）だけ入れ、Neovim と LazyVim は `nvim` と `lazyvim` の両方の許可があるときだけ、lazygit・Claude Code・
+自宅の一覧は読まない）だけ入れ、Neovim は `nvim` の許可があるとき（`lazyvim` が無ければプラグインなしの設定）、lazygit・Claude Code・
 Codex は許可があるときだけ（職場の Claude Code は会社の Amazon Bedrock を使う設定にする。リージョンと認証は会社の手順で）、devc は `nvim`・`lazyvim`・`rancher` の全部があるときだけ。Docker Engine は入れない（コンテナは
 Rancher Desktop の WSL 統合）。詳しくは [work-fallbacks.md](work-fallbacks.md)。Windows 側に `profile.json` が無いときは
 `install-work.sh` が許可の表を聞く。この PC が自宅として設定してあると（`profile.json` が home）、`install-work.sh` は止まる。
@@ -135,7 +135,7 @@ git clone https://github.com/qwaxgo/dotfiles.git ~/.dotfiles
 | `fonts` | HackGen Console NF。職場で `font` が無ければ `nerdfont` の許可で Cascadia Mono の Nerd Font 版と Noto Sans Mono CJK（ディストロのパッケージ）。WSL は Windows 側のフォントを見るだけ。Nerd Font が無ければ目印 `~/.config/dotfiles/no-nerd-font`（アイコンなし） | ○（目印だけ） | ○ |
 | `zsh` | antidote・starship・zoxide・eza、ログインシェルを zsh に | ○ | ○ |
 | `link` | dotfiles を `~` にリンク | ○ | ○ |
-| `lazyvim` | Neovim（Ubuntu はピンのリリース）・LazyVim・lazygit（ピンのリリース）、プラグインを `lazy-lock.json` の版で | ○ | ○ |
+| `lazyvim` | Neovim（Ubuntu はピンのリリース）・LazyVim・lazygit（ピンのリリース）、プラグインを `lazy-lock.json` の版で。職場で `lazyvim` が無ければ Neovim とプラグインなしの設定 | ○ | ○ |
 | `ai` | Claude Code・Codex・切り替えコマンド `ai` | ○ | ○ |
 | `docker` | Docker Engine（既に使えれば飛ばす）。WSL では Windows 側の認証ヘルパーを使わない `~/.docker/config.json` | ○ | ○ |
 | `devc` | devcontainer CLI と `devc`（開発コンテナの中で LazyVim。下の 5）。WSL では VS Code の Todo Tree が dnf の rg を使う設定 | ○ | ○ |

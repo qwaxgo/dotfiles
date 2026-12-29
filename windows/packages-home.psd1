@@ -6,7 +6,7 @@
     # Default:  入れるグループ
     # Optional: -With で選んだときだけ入れるグループ（例: -With creative,games）
     #
-    # 入れないもの: VS Code（別に入れる）、ランタイム類（VCRedist・.NET など。アプリが必要なときに入れる）
+    # 入れないもの: ランタイム類（VCRedist・.NET など。アプリが必要なときに入れる）
     #           Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive・Copilot・Windows App。会社が管理している）
     # WezTerm（nightly）は winget ではなく lib/wezterm.ps1 が GitHub の公式リリースの zip で入れる（winget はハッシュが合わない）
     Groups   = @{
@@ -23,6 +23,8 @@
             'eza-community.eza'
             'JesseDuffield.lazygit'
             'Neovim.Neovim'
+            'Microsoft.VisualStudioCode'   # 予備のエディタ（設定と拡張は lib/vscode.ps1）
+            'ZedIndustries.Zed'            # 第三の予備（設定は lib/zed.ps1）
             'Git.Git'
             'equalsraf.win32yank'          # WSL の Neovim のクリップボード
             'Microsoft.WSL'
@@ -57,6 +59,8 @@
             'OpenAI.ChatGPT'
             'ElementLabs.LMStudio'
             'ElementLabs.Bionic'
+            'Ollama.Ollama'
+            'Comfy.ComfyUI-Desktop'
             'Tailscale.Tailscale'
         )
         # ブラウザ・連絡・ユーティリティ・メディア（自宅）
@@ -103,6 +107,13 @@
             'NZXT.CAM'
             'Yamaha.SteinbergUSBDriver'
         )
+    }
+
+    # 機器に合わせて入れる: ID → 要る GPU・CPU（'gpu:nvidia' 'gpu:amd' 'gpu:intel' 'cpu:amd' 'cpu:intel' 'usb:nzxt'）。
+    # 無い機器では飛ばす。'a|b' はどれか 1 つ、配列は全部（lib/winget.ps1 の Get-HardwareTags）
+    Requires = @{
+        'Nvidia.PhysX' = 'gpu:nvidia'
+        'NZXT.CAM'     = 'usb:nzxt'
     }
 
     Default  = @('core', 'ssh', 'tools', 'powertoys', 'dev', 'apps', 'drivers')

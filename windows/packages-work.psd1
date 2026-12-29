@@ -4,7 +4,8 @@
     #
     # 方針: 開発に最低限要る端末とエディタのセットだけ。ほかは申請して許可（allow）が出たものだけ。
     #       セキュリティと開発の業務に関係ないものは一切入れない（連絡は会社の Teams。Discord・Slack は入れない）。
-    #       Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive など）は会社が管理しているので扱わない。
+    #       Microsoft 365 と Microsoft のアプリ（Edge・Teams・Outlook・OneDrive など）は会社が管理しているので扱わない
+    #       （VS Code だけは、許可を確かめて入れる）。
     #       シャドー IT・シャドー AI・BYOAI にしない: 許可の無いものは入れず、入れたものの AI・自動更新・送信は切る。
     #       足すときは、迷えば本人に確かめる（docs/work-fallbacks.md）
     #
@@ -27,8 +28,8 @@
             'sharkdp.bat'
             'BurntSushi.ripgrep.MSVC'
             'sharkdp.fd'
-            'Neovim.Neovim'                # 許可 nvim と lazyvim の両方（片方でも無ければ Neovim は諦める）
-            'equalsraf.win32yank'          # 同じ（WSL の Neovim のクリップボード）
+            'Neovim.Neovim'                # 許可 nvim（lazyvim が無ければプラグインなしの設定）
+            'equalsraf.win32yank'          # 許可 nvim（WSL の Neovim のクリップボード）
             'JesseDuffield.lazygit'        # 許可 lazygit
         )
         # ファイル転送と SSH の鍵。WinSSH-Pageant は Windows の ssh-agent を Pageant として見せ、
@@ -52,15 +53,21 @@
             'GitHub.cli'                   # 許可 github（GitHub の SaaS 申請）
             'SUSE.RancherDesktop'          # 許可 rancher（コンテナ。Docker Desktop は有償なので使わない）
             'Zoom.Zoom'                    # 許可 zoom（申請や相手しだい。社内は Teams）
-            'ZedIndustries.Zed'            # 許可 zed（Neovim が通らなかったときの次の候補。AI と自動更新は切る: lib/zed.ps1）
+            'ZedIndustries.Zed'            # 許可 zed で、nvim の許可が無いときだけ（AI と自動更新は切る: lib/zed.ps1）
+            'Microsoft.VisualStudioCode'   # 許可 vscode（予備のエディタ。設定と拡張は lib/vscode.ps1）
         )
+    }
+
+    # この許可があるときは入れない（Neovim が使えるなら Zed は要らない）
+    Unless  = @{
+        'ZedIndustries.Zed' = 'nvim'
     }
 
     Default = @('core', 'ssh', 'tools', 'powertoys', 'work')
 
     Allow   = @{
-        'Neovim.Neovim'         = @('nvim', 'lazyvim')
-        'equalsraf.win32yank'   = @('nvim', 'lazyvim')
+        'Neovim.Neovim'         = 'nvim'
+        'equalsraf.win32yank'   = 'nvim'
         'JesseDuffield.lazygit' = 'lazygit'
         'eza-community.eza'     = 'font|nerdfont'
         'Microsoft.PowerToys'   = 'powertoys'
@@ -68,6 +75,7 @@
         'SUSE.RancherDesktop'   = 'rancher'
         'Zoom.Zoom'             = 'zoom'
         'ZedIndustries.Zed'     = 'zed'
+        'Microsoft.VisualStudioCode' = 'vscode'
         'TeraTermProject.teraterm' = 'teraterm'
         'sakura-editor.sakura'  = 'sakura'
         'DuckDB.cli'            = 'duckdb'

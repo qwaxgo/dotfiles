@@ -87,7 +87,18 @@ Windows Terminal の既定のまま。Ctrl+h/j/k/l と Alt+h/j/k/l は Neovim �
 Neovim が動いているかを判断できないため。Neovim の中のウィンドウ移動は同じキーで動く）。
 閉じたときのタブとペインは、次に開いたとき戻る（`firstWindowPreference: persistedWindowLayout`）。
 
-## Zed（職場で Neovim が通らなかったとき。`.config/zed/keymap.json`）
+## 素の Neovim と VS Code（LazyVim のキーから生成）
+
+LazyVim の全キーを `scripts/genkeys.sh` で書き出し、次を作る（手で直すのは代用表 `scripts/genkeys-map.lua` だけ）。
+キーごとの対応は [keys/coverage.md](../keys/coverage.md)。
+
+- プラグインなしの Neovim（職場で `lazyvim` が無いとき）と VS Code の中の vscode-neovim: `.config/nvim/lua/vanilla/generated.lua`
+- VSCodeVim と Which Key: `.config/vscode/generated-keys.json`
+- 代わりが無い Space のキーは「このキーは使えません」と出る
+- VS Code の外側のキー（移動・大きさ・分割）は `windows/vscode/keybindings.json`
+- Zed は手で管理した `keymap.json`（生成しない。`coverage.md` で差を確かめる）
+
+## Zed（自宅は第三の予備、職場は Neovim が通らなかったとき。`.config/zed/keymap.json`）
 
 pridees/zed-vim-keymapping（LazyVim の既定に近いキー）から AI のキーを外し、LazyVim に足したキーを入れた。
 `Space` が Leader で、`Space Space`（ファイル）、`Space e`（ファイルの一覧）、`Space s g`（検索）、`Space c a/r/f`

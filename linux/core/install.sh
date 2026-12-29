@@ -214,8 +214,8 @@ step_link() {
   log "link: dotfiles ($DOTFILES_DIR) を ~ にリンク"
   local rel f
   for rel in "${LINKS[@]}"; do
-    # LazyVim の設定は nvim と lazyvim の両方の許可があるときだけ（置くと nvim を開いたときにプラグインを落とす）
-    if [[ $rel == .config/nvim ]] && ! nvim_allowed; then note "nvim の設定: 飛ばす（職場で nvim と lazyvim の両方の許可が要る）"; continue; fi
+    # Neovim の設定は nvim の許可があるときだけ（lazyvim の許可が無ければ、設定の中でプラグインなしになる）
+    if [[ $rel == .config/nvim ]] && ! nvim_allowed; then note "nvim の設定: 飛ばす（職場で nvim の許可が無い）"; continue; fi
     link_one "$rel"
   done
   if ! is_wsl; then for rel in "${NATIVE_LINKS[@]}"; do link_one "$rel"; done; fi
@@ -224,7 +224,17 @@ step_link() {
 
 # ---------------------------------------------------------------------------
 step_lazyvim() {
-  nvim_allowed || { note "lazyvim: 飛ばす（職場で nvim と lazyvim の両方の許可が要る。代わり: Zed（Windows）、VS Code、vim）"; return 0; }
+  set_marker vanilla-nvim "$(allowed lazyvim && echo 0 || echo 1)"
+  set_marker no-smart-splits "$(allowed smart-splits && echo 0 || echo 1)"
+  nvim_allowed || { note "lazyvim: 飛ばす（職場で nvim の許可が無い。代わり: VS Code、Zed（Windows）、vim）"; return 0; }
+  if ! lazyvim_allowed; then
+    log "nvim: Neovim とプラグインなしの設定"
+    pkg git curl ripgrep
+    if [[ $OS != fedora ]] || ! have nvim; then install_nvim; fi
+    link_one .config/nvim
+    if allowed smart-splits; then install_smart_splits_pack; fi
+    return 0
+  fi
   log "lazyvim: Neovim と LazyVim が使うもの"
   case $OS in
     fedora) pkg_from LAZYVIM ;;
@@ -341,7 +351,7 @@ vscode_ripgrep() {
 # ---------------------------------------------------------------------------
 # 開発コンテナを VS Code なしで（LazyVim で）使う: 公式の devcontainer CLI と devc（.local/bin/devc）
 step_devc() {
-  if ! { nvim_allowed && allowed rancher; }; then
+  if ! { lazyvim_allowed && allowed rancher; }; then
     note "devc: 飛ばす（職場で nvim・lazyvim・rancher の許可が要る。代わり: VS Code の Dev Containers）"
     vscode_ripgrep
     return 0
