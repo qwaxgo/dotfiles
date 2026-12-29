@@ -36,3 +36,13 @@ VS Code 1.151.1・拡張 9 個（ピンの版）・Zed。
 - ネイティブの Fedora には VS Code・Zed を入れる処理が無い（WSL は Windows の VS Code からつなぐ）
 
 残り（前から）: 初回の導入で `lazy-lock.json` が書き換わる（7 日待ちを通らない版が入る）ことの修正。
+
+## lazy-lock.json が初回の導入で書き換わる不具合
+
+原因: lazy.nvim は足りないプラグインを何回かに分けて入れ、1 回ごとに `manage/lock.lua` の `update` がロックを
+「入っているもの」だけで書き直す。2 回目に入るもの（LazyVim が持つプラグイン）は版の指定が無くなって最新になる。
+直し方: `config/lazy.lua` で起動時のロックを覚え、`Lock.get` に無ければそれを返す（lazy.nvim の内部の関数を
+差し替えているので、lazy.nvim を上げたら確かめる）。
+
+確かめ方: Fedora の WSL で空の `XDG_DATA_HOME` と設定の写しを使って `nvim --headless "+Lazy! restore" +qa`。
+直す前はロックと違う版が 15 個、直した後は 0 個。Windows では確かめていない。

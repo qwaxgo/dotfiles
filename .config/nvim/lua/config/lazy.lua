@@ -35,6 +35,22 @@ if not (vim.uv or vim.loop).fs_stat(lazypath) then
 end
 vim.opt.rtp:prepend(lazypath)
 
+-- まっさらな PC でも版の固定を守る: lazy.nvim は足りないプラグインを何回かに分けて入れ（1 回目は LazyVim 本体など）、
+-- 1 回ごとに lazy-lock.json を「その時点で入っているもの」だけで書き直すので、2 回目以降の版の指定が消えて
+-- 最新が入ってしまう。起動時に読んだロックを覚えておき、消えた分はそちらを使う
+do
+  local ok, original = pcall(function()
+    return vim.json.decode(table.concat(vim.fn.readfile(vim.fn.stdpath("config") .. "/lazy-lock.json"), "\n"))
+  end)
+  if ok and type(original) == "table" then
+    local Lock = require("lazy.manage.lock")
+    local get = Lock.get
+    Lock.get = function(plugin)
+      return get(plugin) or original[plugin.name]
+    end
+  end
+end
+
 -- Nerd Font が無い PC（目印は ~/.config/dotfiles/no-nerd-font。lua/plugins/no-nerd-font.lua）では lazy.nvim の画面も文字で
 vim.g.dotfiles_no_nerd_font = (vim.uv or vim.loop).fs_stat(vim.fn.expand("~/.config/dotfiles/no-nerd-font")) ~= nil
 

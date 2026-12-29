@@ -4,6 +4,7 @@ dotfiles の変更の記録（Claude の作業もここに書く）。新しい�
 
 ## 2026-12-29
 
+- まっさらな PC の初回の導入で、`lazy-lock.json` の版の指定が途中で消えて最新のプラグインが入り（33 個中 15 個）、ロックも書き換わるのを直した（`.config/nvim/lua/config/lazy.lua`）
 - HTTPS を検査するソフト（Avast など）がある PC で VS Code の拡張が入らないのを直した（導入の間だけ Windows の証明書ストアも使う `--use-system-ca`。失敗の理由も出す）
 - vscode-neovim で分割・閉じる・タブなどのキーが効かないのを直した（VS Code のコマンドに割り当て）
 - VS Code を予備のエディタとして追加（許可 `vscode`。自動更新を切り、職場は送信と組み込みの AI も切る）。拡張は `pins/vscode-extensions.json` の版（公開から 7 日）で入れ、職場は 1 つずつ許可。`cooldown.lua bump vscode` を追加
