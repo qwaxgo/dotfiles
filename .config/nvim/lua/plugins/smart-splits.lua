@@ -7,6 +7,9 @@
 -- （backend-wezterm、リリース無し）に分かれたため。v2 の WezTerm 連携（wezterm cli）も WSL の中からは
 -- 動かないので使わず、端に着いたときは config/wezterm.lua（ユーザー変数）で WezTerm に頼む。
 -- WezTerm の外（Windows Terminal など）では、端で止まるだけ。
+-- 職場では LazyVim に無い外部のプラグインは 1 つずつ許可が要る
+if not require("config.allow").has("smart-splits") then return {} end
+
 local wez = require("config.wezterm")
 
 local function windows_in_tab()
