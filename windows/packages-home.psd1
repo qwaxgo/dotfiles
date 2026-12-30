@@ -23,6 +23,7 @@
             'eza-community.eza'
             'JesseDuffield.lazygit'
             'Neovim.Neovim'
+            'BrechtSanders.WinLibs.POSIX.UCRT'   # C コンパイラ（gcc）。Neovim の構文解析の部品（tree-sitter）を作る
             'Microsoft.VisualStudioCode'   # 予備のエディタ（設定と拡張は lib/vscode.ps1）
             'ZedIndustries.Zed'            # 第三の予備（設定は lib/zed.ps1）
             'Git.Git'
