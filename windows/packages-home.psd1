@@ -102,7 +102,8 @@
             'HypixelStudios.Hytale'
             'Niko1221.Strata'
         )
-        # 特定の機器が要るもの
+        # 特定の機器が要るもの。Nahimic（A-Volute の音響ソフト）もハードウェア依存なので一覧に入れない
+        # （対応する PC で、メーカーの音声ドライバーと一緒に入る）
         hardware  = @(
             'NZXT.CAM'
             'Yamaha.SteinbergUSBDriver'

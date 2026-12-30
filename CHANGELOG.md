@@ -2,6 +2,10 @@
 
 dotfiles の変更の記録（Claude の作業もここに書く）。新しいものを上に。
 
+## 2026-12-30
+
+- Nahimic はハードウェア依存なので一覧に入れないことを `windows/packages-home.psd1` のコメントに書いた
+
 ## 2026-12-29
 
 - まっさらな PC の初回の導入で、`lazy-lock.json` の版の指定が途中で消えて最新のプラグインが入り（33 個中 15 個）、ロックも書き換わるのを直した（`.config/nvim/lua/config/lazy.lua`）
