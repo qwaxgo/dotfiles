@@ -137,6 +137,17 @@ ODM-Poser の `.devcontainer/setup_zsh.sh` はこのリポジトリを `~/.dotfi
 - WSL で `systemctl --user` が使えるか（使えなければ `.config/zsh/ssh-agent.zsh` の rc 起動に落ちる）
 - `portable-usb.sh` の `disk_of`（LUKS・btrfs のサブボリュームを辿れるか）
 
+### 2026-12-30 にノート PC の WSL（Fedora 45）で確かめたこと
+
+Arch の無いまっさらな PC なので、手順 A のチェックボックス（今の PC を Arch から移る手順）は付けていない。
+
+- 既定のシェルは zsh。systemd が PID 1 で `systemctl --user` が使え、wsl2-ssh-agent が動く（pwsh.exe はストア版）。
+  鍵はまだ登録していないので `ssh-add -l` は空
+- `google-noto-sans-mono-cjk-vf-fonts`・`tree-sitter-cli`・`python3-neovim`・`eza`・`man-pages-ja` が Fedora 45 にある
+- Docker（クライアントもサーバーも 29.10.2）、`ai status`（claude 2.1.358・codex 0.179.0）、win32yank で日本語の往復
+- Neovim 0.13.0 で LazyVim が指定する 23 言語の構文解析の部品が入る
+- `wslg-session.service` は失敗の表示になる（pulse のリンクが既にあるため。DISPLAY・WAYLAND_DISPLAY は入る）
+
 ### 2026-12-01（3）で足したもの（Windows・WezTerm・7 日待ち）
 
 確かめたこと: WezTerm（nightly 20261129）が設定を読み、HackGen が使え、Leader の表が出る。プラグインがロックの
