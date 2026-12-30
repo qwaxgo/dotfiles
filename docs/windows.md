@@ -51,6 +51,7 @@ PowerShell 7 が無ければ入れて、続きは PowerShell 7 で実行する�
 | `nvim` | LazyVim のプラグインを `lazy-lock.json` の版で入れる。職場で `lazyvim` の許可が無ければプラグインなしの設定（目印 `~/.config/dotfiles/vanilla-nvim`） |
 | `vscode` | VS Code の設定（自動更新を切る。職場は送信と組み込みの AI も）・キー・拡張（`pins/vscode-extensions.json` の版。`lib/vscode.ps1`） |
 | `zed` | Zed の設定に `.config/zed/settings.json` を混ぜ（AI・自動更新・送信を切る）、キー `.config/zed/keymap.json`（LazyVim に近いキー）を置く。Zed が入っているときだけ（`lib/zed.ps1`） |
+| `cheatsheet` | 自宅だけ。`Ctrl+Alt+/` で WezTerm のキーの一覧を透かしで出す / 消す常駐スクリプト（`windows/overlay/cheatsheet.ps1`）を、サインインで起動するように登録する |
 | `wsl` | WSL のディストロがあるか（Linux 側は WSL の中で `linux/install-home.sh` / `install-work.sh`） |
 | `capslock-admin` | （`-Only` で指定したときだけ。管理者）Scancode Map で CapsLock → Ctrl |
 

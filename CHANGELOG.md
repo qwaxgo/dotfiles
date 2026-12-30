@@ -5,6 +5,7 @@ dotfiles の変更の記録（Claude の作業もここに書く）。新しい�
 ## 2026-12-30
 
 - Windows の Neovim で構文解析の部品が作れなかったのを直した（自宅の一覧に C コンパイラ `BrechtSanders.WinLibs.POSIX.UCRT` を追加）
+- `Ctrl+Alt+/` で WezTerm のキーの一覧を透かしで出す簡易版を追加（`windows/overlay/cheatsheet.ps1`、自宅の `setup-home.ps1` のステップ `cheatsheet`）
 - 職場の Windows でも、`nvim` と `lazyvim` の許可があるときは C コンパイラ（WinLibs）を入れるようにした
 - ノート PC の WSL の Fedora を確かめた結果を `docs/fedora-plan.md` に書いた
 - VS Code のコマンドと Zed の操作名がすべて存在することを確かめた（`worklog/2026-12-30-remaining.md`）

@@ -10,7 +10,7 @@
   まっさらな Windows でも動くように、Windows PowerShell 5.1 で始めて、PowerShell 7 を入れてから続きを 7 で実行する。
   何度実行してもよい（済んでいるものは飛ばす）。管理者は要らない（-Only capslock-admin だけ管理者）。
 
-  ステップ（この順）: profile packages fonts links pwsh terminal shortcuts ssh powertoys capslock wezterm nvim vscode zed wsl
+  ステップ（この順）: profile packages fonts links pwsh terminal shortcuts ssh powertoys capslock wezterm nvim vscode zed cheatsheet wsl
 #>
 [CmdletBinding()]
 param(
@@ -83,7 +83,7 @@ $With = @($With | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Only = @($Only | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 $Skip = @($Skip | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 
-$AllSteps = 'profile', 'packages', 'fonts', 'links', 'pwsh', 'terminal', 'shortcuts', 'ssh', 'powertoys', 'capslock', 'wezterm', 'nvim', 'vscode', 'zed', 'wsl'
+$AllSteps = 'profile', 'packages', 'fonts', 'links', 'pwsh', 'terminal', 'shortcuts', 'ssh', 'powertoys', 'capslock', 'wezterm', 'nvim', 'vscode', 'zed', 'cheatsheet', 'wsl'
 
 # 職場: 許可（allow）の表を 1 つずつ聞く（allow.json の順）。Enter は今のまま
 function Read-AllowSheet([string[]]$Current) {
@@ -280,6 +280,23 @@ function Step-Zed {
     }
     Write-Step 'zed: AI・自動更新・送信を切る（.config/zed/settings.json）'
     Set-ZedSettings
+}
+
+# キーの一覧の透かし（Ctrl+Alt+/）。サインインで起動するように登録して、今も起動し直す。
+# 職場は未確認（docs/cheatsheet-plan.md の K5）なので入れない
+function Step-Cheatsheet {
+    if ($ProfileName -ne 'Home') { Write-Note 'cheatsheet: 飛ばす（職場で使えるかは未確認）'; return }
+    Write-Step 'cheatsheet: キーの一覧の透かし（Ctrl+Alt+/。windows/overlay/cheatsheet.ps1）'
+    $script = Join-Path $script:Dotfiles 'windows\overlay\cheatsheet.ps1'
+    # conhost --headless: サインインのときにコンソールの窓（Windows Terminal）を出さない
+    $conhost = Join-Path $env:SystemRoot 'System32\conhost.exe'
+    $arguments = "--headless powershell.exe -NoProfile -Sta -ExecutionPolicy Bypass -File `"$script`""
+    Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'cheatsheet (dotfiles)' -Value "`"$conhost`" $arguments"
+    # 前のものは止めて、今の中身で起動し直す
+    Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" |
+        Where-Object { $_.CommandLine -like '*\windows\overlay\cheatsheet.ps1*' } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force }
+    Start-Process -FilePath $conhost -ArgumentList $arguments
 }
 
 function Step-Wsl {

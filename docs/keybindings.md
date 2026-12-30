@@ -6,6 +6,7 @@
 ## 方針
 
 - **Win / Super キーは端末で使わない**: Windows・PowerToys・COSMIC が使うので、ぶつからない
+- **Ctrl+Alt+/ で WezTerm のキーの一覧**が透かしで出る（自宅の Windows。もう一度で消す。中身はこのファイルの「WezTerm」の表）
 - **Leader は Ctrl+Space**（WezTerm）。押して離してから 1 秒以内に次のキー。Leader → `?` で一覧、Leader → Space でコマンド検索
 - **Ctrl+h/j/k/l で移動、Alt+h/j/k/l で大きさ**。WezTerm のペインと Neovim のウィンドウの境目を意識しない
   （smart-splits.nvim + `.config/wezterm/glue/nav.lua`。WSL・SSH の先の Neovim でも同じ）

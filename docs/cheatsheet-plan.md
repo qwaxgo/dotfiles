@@ -31,6 +31,8 @@ Windows・Fedora（ネイティブ・WSL）を横断して、エディタ・端�
       pridees のキーのように外から取り込んだものは、そのまま置いて上書き分だけ生成する
 - [ ] K3. 既存の一覧を接着: WezTerm の Leader → `?` と which-key の説明文（`desc`）も同じ定義から作り、言葉をそろえる
 - [ ] K4. 透かし: 共通のキー 1 つ（候補 Ctrl+Alt+/ など。今のキーとぶつからないものを `docs/keybindings.md` で確かめる）
+  - 2026-12-30: Windows の簡易版を作った（`windows/overlay/cheatsheet.ps1`、`Ctrl+Alt+/`、WezTerm の分だけ、
+    `docs/keybindings.md` の表を起動のたびに読む）。前のソフトで選ぶ・もう一度の調整・Linux は残り
       で、**いま前にあるソフトのチートシート**を半透明・最前面・クリックが通り抜ける窓で出す / もう一度で消す
   - Windows: 追加のソフトは入れない（職場でも使えるように）。PowerShell + WPF の窓（`AllowsTransparency`、
     `WS_EX_TRANSPARENT`）を常駐させ、ホットキーは `RegisterHotKey`。前の窓のプロセス名でシートを選ぶ
