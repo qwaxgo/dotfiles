@@ -2,7 +2,7 @@
   "_comment": "職場で、申請して許可が出たら入れるもの（allow の表）。windows/setup-*.ps1 と linux/install-*.sh が、職場のときにこの順で 1 つずつ聞いて ~/.config/dotfiles/profile.json の allow に書く。代わり: docs/work-fallbacks.md",
   "items": [
     { "name": "nvim", "label": "Neovim 本体（エディタ。Windows の win32yank も）。これだけならプラグインなしの設定（LazyVim に近いキー）" },
-    { "name": "lazyvim", "label": "LazyVim（Neovim の設定とプラグイン約 30 個・Mason の言語サーバー。Ubuntu の gcc・make・nodejs・npm・fd・fzf）。nvim の許可も要る" },
+    { "name": "lazyvim", "label": "LazyVim（Neovim の設定とプラグイン約 30 個・Mason の言語サーバー。Ubuntu の gcc・make・nodejs・npm・fd・fzf。Windows は C コンパイラの WinLibs）。nvim の許可も要る" },
     { "name": "smart-splits", "label": "smart-splits.nvim（LazyVim に無い外部のプラグイン。WezTerm と Neovim の間の移動）。nvim の許可も要る" },
     { "name": "font", "label": "HackGen Console NF（端末用の日本語フォント。GitHub の公式リリース。無ければ次の nerdfont）" },
     { "name": "nerdfont", "label": "CaskaydiaCove Nerd Font（font が通らなかったときの代わり。winget のフォントの置き場。日本語は Windows 標準の BIZ UDゴシックで補う）。font も nerdfont も無ければ Cascadia Mono で、eza は入れず、starship・LazyVim はアイコンなし" },

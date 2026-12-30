@@ -29,6 +29,7 @@
             'BurntSushi.ripgrep.MSVC'
             'sharkdp.fd'
             'Neovim.Neovim'                # 許可 nvim（lazyvim が無ければプラグインなしの設定）
+            'BrechtSanders.WinLibs.POSIX.UCRT'   # 許可 nvim と lazyvim（C コンパイラ。構文解析の部品を作る）
             'equalsraf.win32yank'          # 許可 nvim（WSL の Neovim のクリップボード）
             'JesseDuffield.lazygit'        # 許可 lazygit
         )
@@ -67,6 +68,7 @@
 
     Allow   = @{
         'Neovim.Neovim'         = 'nvim'
+        'BrechtSanders.WinLibs.POSIX.UCRT' = @('nvim', 'lazyvim')
         'equalsraf.win32yank'   = 'nvim'
         'JesseDuffield.lazygit' = 'lazygit'
         'eza-community.eza'     = 'font|nerdfont'
